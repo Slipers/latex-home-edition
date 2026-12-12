@@ -2,7 +2,7 @@
    plus sous le dessin dans la feuille (il y prenait la place d'une demi-page et poussait
    le dessin à la page suivante). Le panneau suit le dessin TikZ sélectionné ; le dessin
    se met à jour pendant la frappe. Les dessins construits à la souris (schéma-bloc,
-   TikZ visuel, schéma de Lewis) gardent l'éditeur de leur module. */
+   TikZ visuel, schéma de Lewis, circuit électrique) gardent l'éditeur de leur module. */
 (function () {
   let dock = null, pre = null, msg = null, hint = null;
   let blockId = null;     // dessin affiché dans le panneau
@@ -14,7 +14,7 @@
     get: () => Math.max(110, Math.min(+(L.store.get('lhe-tkd-h') || 220), maxH())),
     set: h => L.store.set('lhe-tkd-h', String(Math.round(h))),
   };
-  const isCode = b => !!b && b.type === 'tikz' && !b.sb && !b.td && !b.lw;
+  const isCode = b => !!b && b.type === 'tikz' && !b.sb && !b.td && !b.lw && !b.cq;
   const blockOf = id => { const f = id && window.App && App.doc && L.find(App.doc, id); return f && isCode(f.block) ? f.block : null; };
   const figOf = id => L.$('#paper .blk[data-id="' + id + '"] .tikz');
   const ro = () => document.body.classList.contains('ro');

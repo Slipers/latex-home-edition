@@ -324,7 +324,7 @@ L.hfToLatex = function (m, X) {
   if (fmt === 'none' && !hasText) return { pre: ['\\pagestyle{empty}'], empty: true };
   const lang = m.lang || 'fr';
   const P = lang === 'en' ? 'Page' : 'Page', S = lang === 'en' ? 'of' : 'sur';
-  const num0 = { arabic: '\\thepage', 'n/N': '\\thepage/\\pageref{LastPage}', page: P + '~\\thepage', 'page-sur': P + '~\\thepage{} ' + S + ' \\pageref{LastPage}', tirets: '--~\\thepage~--' }[fmt] || '';
+  const num0 = { arabic: '\\thepage', 'n/N': '\\thepage/\\pageref{LastPage}', page: P + '~\\thepage', 'page-sur': P + '~\\thepage{} ' + S + ' \\pageref{LastPage}', tirets: '--~\\thepage~--', 'tirets-N': '--~\\thepage/\\pageref{LastPage}~--' }[fmt] || '';
   const num = !num0 ? '' : m.numStyle === 'gras' ? '\\textbf{' + num0 + '}' : m.numStyle === 'cadre' ? '\\fbox{' + num0 + '}' : num0;
   const tok = s => L.texEsc(s || '')
     .replace(/\\\{titre\\\}/g, L.texEsc(L.plain(m.title))).replace(/\\\{auteur\\\}/g, L.texEsc(L.plain(m.author)))

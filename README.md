@@ -130,9 +130,21 @@ Module complémentaire **Schémas de Lewis** (page Modules). Une fois installé,
 
 Dans le document, un clic sur le schéma rouvre l'éditeur. L'export LaTeX produit du code TikZ ordinaire (aucun paquet de chimie nécessaire) ; le panneau de droite permet de le convertir en dessin TikZ pour le retoucher à la main. Sans le module, les schémas déjà présents restent affichés et exportés.
 
+## Circuits électriques
+
+Module complémentaire **Circuits électriques** (page Modules). Une fois installé, **Insérer → Circuit électrique** (ou `/circuit`) ouvre un éditeur à la souris :
+
+- **Composants** : résistance (rectangle ou zigzag), résistance variable, condensateur, bobine, lampe, moteur, fusible, GBF, pile, sources de tension et de courant, ampèremètre, voltmètre, ohmmètre, interrupteur, diodes (DEL, photodiode, Zener), capteurs, ALI, masse, terre, bornes, voies d'acquisition.
+- **Poser** : choisissez un composant puis glissez d'une borne à l'autre ; un simple clic sur un fil l'y insère. **Ctrl** garde l'outil pour en poser plusieurs.
+- **Relier** : tirez un fil depuis les ronds bleus d'un composant, ou prenez l'outil Fil (**F**). Les fils restent à angle droit, suivent les composants déplacés et marquent les nœuds tout seuls.
+- **Tensions et courants** : des flèches à cocher sur chaque composant, en convention récepteur (générateur pour les sources), inversables.
+- **Modèles prêts** : RC, RL, RLC, pont diviseur, deux mailles, pont de Wheatstone, caractéristique d'une alimentation, courte et longue dérivation, acquisition sur deux voies, montages à ALI, Thévenin et Norton.
+
+Le circuit est un bloc TikZ ordinaire (ni circuitikz, ni autre paquet) : même rendu dans l'éditeur, le PDF et l'export LaTeX. Sans le module, les circuits déjà présents restent affichés et exportés ; il faut le module pour les modifier.
+
 ## Modules complémentaires
 
-Le bouton **Modules** de l'accueil (ou 🧩 dans la barre d'outils) ouvre la page des modules : des fonctions en plus, à installer quand on veut et à désinstaller quand on veut. Quatre modules sont disponibles : **Exécution Python**, **TikZ visuel**, **Schémas-blocs** et **Schémas de Lewis**. Chaque module a sa fiche (présentation, fonctionnalités, prérequis, confidentialité, nombre d'installations) et une **note sur 5 étoiles**. Désinstaller un module ne touche pas aux documents.
+Le bouton **Modules** de l'accueil (ou 🧩 dans la barre d'outils) ouvre la page des modules : des fonctions en plus, à installer quand on veut et à désinstaller quand on veut. Cinq modules sont disponibles : **Exécution Python**, **TikZ visuel**, **Schémas-blocs**, **Schémas de Lewis** et **Circuits électriques**. Chaque module a sa fiche (présentation, fonctionnalités, prérequis, confidentialité, nombre d'installations) et une **note sur 5 étoiles**. Désinstaller un module ne touche pas aux documents.
 
 - **Compte nécessaire** : les modules s'installent avec un compte LaTeX Home Edition (gratuit) et sont rangés avec lui ; déconnecté, ou avec un autre compte, ils sont en pause.
 - **Noter un module** : il faut l'avoir installé et s'en être servi au moins 3 fois (3 exécutions de code, 3 dessins ou 3 schémas créés ou modifiés) ; la fiche montre où l'on en est. Une note par compte, modifiable ou retirée. Cette règle est aussi vérifiée par le serveur.
@@ -260,12 +272,15 @@ js/tikzdraw.js      TikZ visuel : modèle d'un dessin, formules des courbes, cod
 js/tikzdraw-ui.js   TikZ visuel : éditeur à la souris (css/tikzdraw.css)
 js/lewis.js         schémas de Lewis : modèle, calcul des doublets et des charges, code TikZ, molécules prêtes
 js/lewis-ui.js      schémas de Lewis : éditeur à la souris (css/lewis.css)
+js/circuit.js       circuits électriques : modèle, symboles, fils, code TikZ, modèles prêts
+js/circuit-ui.js    circuits électriques : éditeur à la souris (css/circuit.css)
 js/modules.js       modules complémentaires : registre, installation, notes ★
 js/marketplace.js   page Modules : liste, fiches, avis, fenêtre d'installation (css/marketplace.css)
 js/mod-python.js    module « Exécution Python » : boutons ▶, console, figures
 js/mod-tikzdraw.js  module « TikZ visuel » : fiche, menu Insérer → Dessin à la souris
 js/mod-schemabloc.js module « Schémas-blocs » : fiche, menu Insérer → Schéma-bloc
 js/mod-lewis.js     module « Schémas de Lewis » : fiche, menu Insérer → Schéma de Lewis
+js/mod-circuit.js   module « Circuits électriques » : fiche, menu Insérer → Circuit électrique
 js/import.js        conversion de code LaTeX collé en éléments modifiables
 js/pdfimport.js     import de PDF : analyse de la mise en page, formules, tableaux, images
 js/share.js         partage par lien (court via Supabase, ou long hors ligne) et nettoyage des documents reçus

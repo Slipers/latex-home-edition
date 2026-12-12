@@ -109,11 +109,11 @@ L.HEAD_COLORS = { gris: 'E8E8E8', bleu: 'E3E4F8', vert: 'E2F2E5', jaune: 'FFF3C4
 
 /* Formats de numérotation des pages */
 L.NUM_FORMATS = [
-  ['arabic', '1, 2, 3'], ['n/N', '1/3, 2/3'], ['page', 'Page 1'], ['page-sur', 'Page 1 sur 3'], ['tirets', '– 1 –'], ['none', 'Aucune'],
+  ['arabic', '1, 2, 3'], ['n/N', '1/3, 2/3'], ['page', 'Page 1'], ['page-sur', 'Page 1 sur 3'], ['tirets', '– 1 –'], ['tirets-N', '– 1/3 –'], ['none', 'Aucune'],
 ];
 L.pageNumText = function (fmt, n, total, lang) {
   const P = lang === 'en' ? 'Page' : 'Page', S = lang === 'en' ? 'of' : 'sur';
-  return { arabic: String(n), 'n/N': n + '/' + total, page: P + ' ' + n, 'page-sur': P + ' ' + n + ' ' + S + ' ' + total, tirets: '– ' + n + ' –' }[fmt] || '';
+  return { arabic: String(n), 'n/N': n + '/' + total, page: P + ' ' + n, 'page-sur': P + ' ' + n + ' ' + S + ' ' + total, tirets: '– ' + n + ' –', 'tirets-N': '– ' + n + '/' + total + ' –' }[fmt] || '';
 };
 L.fixMeta = function (m) {
   if (m.pageNumbers === false && !m._hfMigrated) m.numFormat = 'none';

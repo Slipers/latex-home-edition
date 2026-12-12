@@ -218,7 +218,7 @@ td.rt:focus { background: #f2f6fd; }
 .code-edit { outline: none; min-height: 1.4em; }
 /* Bloc TikZ dans l'éditeur : seulement le dessin ; le code s'écrit dans le panneau du bas */
 .tikz-empty { padding: 18px 20px; border: 1px dashed #b9c3d3; border-radius: 6px; color: #8a93a5; font: 12.5px var(--ui); }
-.paper .tikz:not(.is-sb):not(.is-td):not(.is-lw) .tikz-fig { cursor: pointer; }
+.paper .tikz:not(.is-sb):not(.is-td):not(.is-lw):not(.is-cq) .tikz-fig { cursor: pointer; }
 /* Panneau « Code du dessin » (js/tikzdock.js), en bas de l'éditeur comme la console Python */
 .tkd { position: relative; flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-top: 1px solid var(--line2); box-shadow: 0 -4px 14px rgba(20, 30, 50, .06); }
 .tkd[hidden] { display: none; }
