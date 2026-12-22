@@ -356,7 +356,7 @@
         people,
         L.h('div', { class: 'sh-label', text: 'Lien du document' }),
         L.h('div', { class: 'sh-linkrow' }, linkIn,
-          L.h('button', { class: 'btn', onclick: () => navigator.clipboard.writeText(link).then(() => L.toast('Lien copié')) }, ico('copy', 15), 'Copier')),
+          L.h('button', { class: 'btn', onclick: () => L.copyText(link, 'Lien copié') }, ico('copy', 15), 'Copier')),
         L.h('div', { class: 'sh-foot' }, ico('lock', 13), 'Réservé aux personnes invitées : les autres verront « accès refusé ».'),
         L.h('div', { class: 'sh-row sh-end' },
           isOwner
@@ -438,7 +438,7 @@
       L.h('span', { text: '✓ ' + mail + ' a accès au document. L\'envoi automatique d\'e-mails n\'est pas configuré : prévenez cette personne vous-même.' }),
       L.h('div', { class: 'row-in' },
         L.h('button', { class: 'btn small', text: '✉ Écrire l\'e-mail d\'invitation', onclick: () => window.open('mailto:' + encodeURIComponent(mail) + '?subject=' + encodeURIComponent('Invitation : « ' + title + ' »') + '&body=' + encodeURIComponent(text)) }),
-        L.h('button', { class: 'btn small', text: 'Copier le message', onclick: () => navigator.clipboard.writeText(text).then(() => L.toast('Message copié')) })));
+        L.h('button', { class: 'btn small', text: 'Copier le message', onclick: () => L.copyText(text, 'Message copié') })));
   }
   function personRow(s, p, online, isOwner, reload) {
     const me = p.user_id && p.user_id === C().uid();
@@ -492,7 +492,7 @@
     const u = C().available() && C().user();
     b.replaceChildren(u
       ? L.h('span', { class: 'avatar sm', text: K().initials(C().pseudo()), style: { background: K().colorOf(C().uid()) } })
-      : L.h('i', { text: '👤' }),
+      : L.h('i', null, L.svg('user', 18)),
     L.h('span', { text: u ? C().pseudo() : 'Se connecter' }));
     b.title = u ? 'Connecté : ' + C().email() : 'Se connecter ou créer un compte';
   }
@@ -500,14 +500,14 @@
     const m = L.$('#accountMenu');
     const u = C().available() && C().user();
     const multi = window.lheDesktop && lheDesktop.getPrefs ? (await lheDesktop.getPrefs()).multiInstance : false;
-    const item = (t, act, sub) => L.h('button', { 'data-act': act }, t, sub ? L.h('small', { text: sub }) : null);
+    const item = (icon, t, act, key) => L.h('button', { 'data-act': act }, L.h('i', null, L.svg(icon)), L.h('span', { text: t }), key ? L.h('kbd', { text: key }) : null);
     m.replaceChildren(...[...(u ? [
       L.h('div', { class: 'menu-head' }, L.h('b', { text: C().pseudo() }), L.h('small', { text: C().email() })),
-      item('☁ Mes fichiers…', 'drive', 'Ctrl+Maj+O'), item('⚡ Live Modification…', 'collab'), item('Mon compte…', 'account'), L.h('hr'),
-    ] : [item('Se connecter…', 'login'), item('Créer un compte…', 'signup'), L.h('hr')]),
-    item('Préférences…', 'prefs'),
-    multi ? item('Nouvelle fenêtre', 'newwindow', 'Ctrl+Maj+N') : null,
-    u ? L.h('hr') : null, u ? item('Se déconnecter', 'logout') : null].filter(Boolean));
+      item('cloud', 'Mes fichiers…', 'drive', 'Ctrl+Maj+O'), item('bolt', 'Live Modification…', 'collab'), item('user', 'Mon compte…', 'account'), L.h('hr'),
+    ] : [item('user', 'Se connecter…', 'login'), item('userplus', 'Créer un compte…', 'signup'), L.h('hr')]),
+    item('sliders', 'Préférences…', 'prefs'),
+    multi ? item('window', 'Nouvelle fenêtre', 'newwindow', 'Ctrl+Maj+N') : null,
+    u ? L.h('hr') : null, u ? item('logout', 'Se déconnecter', 'logout') : null].filter(Boolean));
     App.toggleMenu('#accountMenu');
   }
 

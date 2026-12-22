@@ -14,12 +14,28 @@ L.loadFonts = function () {
   return Promise.all(f.map(x => document.fonts.load(x).catch(() => null))).then(() => document.fonts.ready);
 };
 
-L.paginate = async function (doc, host) {
+/* Rend la main au navigateur (frappe, défilement, affichage) puis reprend */
+L.breathe = () => new Promise(r => {
+  if (window.scheduler && scheduler.postTask) { scheduler.postTask(r); return; }
+  const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0);
+});
+
+/* opts (pendant l'écriture) : { slice: ms, cancel: () => bool } — le travail est fait par petites
+   tranches de quelques millisecondes, sans bloquer la frappe, et abandonné (renvoie 0) dès que
+   cancel() répond oui. Sans opts (aperçu, impression) : d'une traite. */
+L.paginate = async function (doc, host, opts) {
   await L.loadFonts();
   host.innerHTML = '';
   const m = doc.meta;
-  const flow = L.renderDoc(doc, 'view');
-  const ctx = flow._ctx;
+  let t0 = performance.now();
+  const late = () => opts && opts.slice && performance.now() - t0 > opts.slice;
+  // true : il faut abandonner
+  const pause = async () => { await L.breathe(); t0 = performance.now(); return !!(opts.cancel && opts.cancel()); };
+  const { flow, ctx, blocks } = L.renderStart(doc, 'view');
+  for (const b of blocks) {
+    flow.appendChild(L.renderBlock(b, ctx));
+    if (late() && await pause()) return 0;
+  }
   const items = Array.from(flow.children);
   const pages = [];
   let page, content, foot, avail, lh;
@@ -64,6 +80,15 @@ L.paginate = async function (doc, host) {
     return ok;
   };
   const place = el => { content.appendChild(el); addNotes(el); };
+  // Pose l'élément s'il tient (une seule mesure : l'essayer, le retirer puis le reposer
+  // faisait recalculer deux fois chaque élément)
+  const placeIfFits = (el, extra) => {
+    content.appendChild(el);
+    const notes = addNotes(el);
+    if (used() + extra <= avail + 0.5) return true;
+    el.remove(); notes.forEach(n => n.remove());
+    return false;
+  };
   const empty = () => !content.childNodes.length;
 
   /* --- Découpe d'un paragraphe à une frontière de ligne --- */
@@ -141,7 +166,7 @@ L.paginate = async function (doc, host) {
     if (n >= kids.length) return null;
     let partA = null, partB = null;
     // (sur une copie : la découpe d'un paragraphe le déplace pour le mesurer, ce qui viderait l'encadré)
-    const sub = L._split(kids[n].cloneNode(true), x => test(build(n, x)));
+    const sub = split(kids[n].cloneNode(true), x => test(build(n, x)));
     if (sub) { [partA, partB] = sub; }
     if (n === 0 && !partA) return null;
     const a = build(n, partA);
@@ -215,7 +240,8 @@ L.paginate = async function (doc, host) {
     return ok;
   };
 
-  L._split = (el, test) => {
+  // (propre à cet appel : une impression peut commencer pendant la mise en page de l'éditeur)
+  const split = (el, test) => {
     if (el.matches('p.para')) return splitPara(el, test);
     if (el.matches('.lst')) return splitKids(el, null, test);
     if (el.matches('.env.cours:not(.cg-exo), .env.st-cadre')) return null;   // encadrés « cours » : jamais coupés (comme tcolorbox)
@@ -228,6 +254,7 @@ L.paginate = async function (doc, host) {
   newPage();
   const queue = items.slice();
   while (queue.length) {
+    if (late() && await pause()) return 0;
     let el = queue.shift();
     const role = el.dataset.role;
     if (role === 'titlepage') {
@@ -247,10 +274,10 @@ L.paginate = async function (doc, host) {
     // la page, inutile de mesurer le tout (des milliers de lignes, à chaque page)
     const lns = el.matches('.code') && el.querySelector('pre.code-lines');
     const tooLong = !!lns && lns.childElementCount * lh / 2 > avail;
-    if (!tooLong && fits(el, isHead && !lastOnPage ? 2.2 * lh : 0)) { place(el); continue; }
+    if (!tooLong && placeIfFits(el, isHead && !lastOnPage ? 2.2 * lh : 0)) continue;
     if (el.dataset.keep === '1' && !empty() && shrinkToFit(el)) { place(el); continue; }
     if (!isHead) {
-      const sp = L._split(el, x => fits(x));
+      const sp = split(el, x => fits(x));
       if (sp) {
         // Position de la coupure dans l'élément d'origine (cumulée quand il s'étend sur plus
         // de deux pages), et pour du code, numéro de la ligne où reprend la page suivante
@@ -292,7 +319,7 @@ L.paginate = async function (doc, host) {
   });
   // Notes de chaque page (affichées en bas des feuilles dans l'éditeur)
   const notes = pages.map(pg => Array.from(pg.querySelectorAll('.page-foot .fn')).map(p => ({ html: p.innerHTML, fn: p.dataset.fn || null, pnote: p.dataset.pnote || null })));
-  L.lastPagination = { count: pages.length, breaks, notes, fit };
+  const info = { count: pages.length, breaks, notes, fit };
 
   // Numéros de page, en-têtes et pieds (la page de garde n'en a pas, comme titlepage)
   L.fixMeta(m);
@@ -311,9 +338,11 @@ L.paginate = async function (doc, host) {
     pg.querySelectorAll('[data-id]').forEach(x => { if (pageOf[x.dataset.id] === undefined) pageOf[x.dataset.id] = num; });
   });
   let k = start - 1;
-  L.lastPagination.pageNums = pages.map(pg => pg.classList.contains('titlepage') ? null : ++k);
-  L.lastPagination.total = total;
-  L.lastPagination.pageOf = pageOf;
+  info.pageNums = pages.map(pg => pg.classList.contains('titlepage') ? null : ++k);
+  info.total = total;
+  info.pageOf = pageOf;
+  L.lastPagination = info;
+  if (opts) opts.info = info;
   host.querySelectorAll('.toc-row').forEach(r => {
     const s = r.querySelector('.toc-page');
     if (s) s.textContent = pageOf[r.dataset.target] ?? '';

@@ -432,6 +432,7 @@
   }
   function hide() {
     if (!root || root.hidden) return;
+    if (root.contains(document.activeElement)) document.activeElement.blur();
     root.hidden = true;
     document.body.classList.remove('market-on');
     if (unsub) { unsub(); unsub = null; }

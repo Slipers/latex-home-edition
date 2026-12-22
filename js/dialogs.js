@@ -1,5 +1,10 @@
 /* Fenêtres de dialogue */
 
+/* Ferme la fenêtre ouverte, quelle qu'elle soit (sa touche Échap et son suivi compris) */
+L.closeModal = function () {
+  const m = L._modalCur;
+  if (m) { m.dispose(); m.hide(); } else L.$('#modal').hidden = true;
+};
 L.modal = function ({ title, body, foot, wide, onClose, cls, bare, guard, onEscape }) {
   const wrap = L.$('#modal'), box = L.$('.modal-box', wrap);
   // Une fenêtre en remplace une autre (connexion demandée depuis « Mes fichiers »…) :
@@ -21,7 +26,13 @@ L.modal = function ({ title, body, foot, wide, onClose, cls, bare, guard, onEsca
   const close = () => {
     if (!closed && guard && !guard()) return;
     if (!dispose()) return;
-    wrap.hidden = true; box.innerHTML = '';
+    hide();
+  };
+  // Le contenu reste le temps de la fermeture en fondu
+  const hide = () => {
+    if (box.contains(document.activeElement)) document.activeElement.blur();
+    wrap.hidden = true;
+    setTimeout(() => { if (wrap.hidden) box.innerHTML = ''; }, 200);
   };
   const onKey = e => {
     if (e.key !== 'Escape') return;
@@ -41,7 +52,7 @@ L.modal = function ({ title, body, foot, wide, onClose, cls, bare, guard, onEsca
     foot.map(b => L.h('button', { class: 'btn ' + (b.cls || ''), text: b.text, onclick: () => b.onClick(close) }))));
   wrap.hidden = false;
   wrap.onmousedown = e => { if (e.target === wrap) close(); };
-  L._modalCur = { dispose };
+  L._modalCur = { dispose, hide };
   const f = box.querySelector('input, textarea, select');
   if (f) setTimeout(() => f.focus(), 30);
   return { close, box };
@@ -388,7 +399,7 @@ L.dlgViewTex = function () {
       L.h('p', { class: 'pp-help', text: 'Vous n\'avez rien à écrire : ce code est produit automatiquement à partir de votre document. Il se compile avec n\'importe quelle installation LaTeX (TeX Live, MiKTeX, Overleaf).' }),
       r.warnings.length ? L.h('div', { class: 'note', text: r.warnings.join(' ') }) : null, pre),
     foot: [
-      { text: 'Copier', onClick: () => { navigator.clipboard.writeText(r.tex).then(() => L.toast('Code copié')); } },
+      { text: 'Copier', onClick: () => { L.copyText(r.tex, 'Code copié'); } },
       { text: 'Télécharger .tex', cls: 'primary', onClick: c => { c(); App.exportTex(); } },
     ],
   });

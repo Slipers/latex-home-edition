@@ -95,7 +95,7 @@
     if (!b || !el || !el.__draw) return;
     showMsg(el.__draw(b.code || ''));
     App.pagesSoon();
-    if (App.pagesStale && App.pagesStale()) App.layoutSheets();
+    if (!App.alignSheets()) App.layoutSheets();
   }
   function showMsg(r) {
     if (!r) r = {};

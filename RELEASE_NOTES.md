@@ -1,9 +1,18 @@
 ## Nouveautés
 
-- **Nouveau module « Circuits électriques »** (page Modules, gratuit) : des schémas de circuits construits à la souris, sans code.
-  - Une trentaine de composants : résistances, condensateurs, bobines, GBF, piles, sources, ampèremètre, voltmètre, diodes, photodiode, interrupteurs, ALI, masse, voies d'acquisition…
-  - Glissez d'une borne à l'autre pour poser un composant, ou cliquez sur un fil pour l'y insérer. Les fils restent à angle droit, suivent les composants déplacés, et les nœuds se marquent tout seuls.
-  - Flèches de tension et de courant à cocher sur chaque composant, en convention récepteur ou générateur, inversables d'un clic.
-  - Modèles prêts : RC, RL, RLC, pont diviseur, deux mailles, pont de Wheatstone, courte et longue dérivation, acquisition EA0/EA1, montages à ALI, Thévenin et Norton.
-  - Même rendu dans l'éditeur, le PDF et l'export LaTeX (TikZ, sans paquet supplémentaire).
-- **Numéros de page « – 1/3 – »** : nouveau format, numéro et nombre total de pages entre tirets (panneau Document → Numéros de page).
+- **Accueil redessiné** : fond quadrillé, titres dans la police de LaTeX, documents récents présentés comme de vraies feuilles. Filtrer, trier ou chercher fait glisser les cartes sans rien redessiner.
+- **Barre d'outils et menus redessinés** : vraies icônes, chaque ligne de menu avec son icône et son raccourci ou une courte explication. Un menu ouvert, passez sur le bouton voisin pour ouvrir le sien ; les flèches et Entrée fonctionnent aussi.
+- **Frappe beaucoup plus fluide dans les longs documents** : plus de blocage après une pause, touche Entrée environ trois fois plus rapide.
+- **Animations douces** pour les menus, les fenêtres, l'accueil et les panneaux (désactivées si votre système demande moins d'animations). Mode sombre et petites fenêtres revus.
+
+## Corrections
+
+- Suppr, l'accueil affiché, n'efface plus d'élément du document caché derrière.
+- Rechercher et remplacer : « Remplacer » agit sur le mot affiché, les apostrophes sont reconnues, tous les résultats sont surlignés, et le curseur revient dans le texte à la fermeture.
+- Annuler et Rétablir replacent le curseur à l'endroit modifié.
+- Suppr en fin de paragraphe fusionne avec le suivant ; les flèches haut et bas suivent les lignes, y compris dans les tableaux.
+- Replier un panneau ne change plus la taille du texte sélectionné.
+- Les notifications s'empilent au lieu de se superposer.
+- Échap ferme l'accueil.
+- TikZ : les intervalles comme `]0,1[` dans une étiquette sont bien lus.
+- La copie dans le presse-papiers prévient toujours si elle échoue.

@@ -124,6 +124,34 @@ L.ICONS = {
   dots: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+  // Barre d'outils et ses menus
+  newdoc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v6M9 14.5h6"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  save: '<path d="M5 3.5h11L20.5 8v11a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5z"/><path d="M7.5 20.5V14h9v6.5M8 3.5V8h6.5V3.5"/>',
+  undo: '<path d="M8.5 5L4 9.5 8.5 14"/><path d="M4 9.5h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  redo: '<path d="M15.5 5L20 9.5 15.5 14"/><path d="M20 9.5H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+  code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>',
+  alignJ: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  alignL: '<path d="M4 6h16M4 12h10M4 18h13"/>',
+  alignC: '<path d="M4 6h16M7 12h10M5.5 18h13"/>',
+  alignR: '<path d="M4 6h16M10 12h10M7 18h13"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+  rtag: '<path d="M20 5v14M4 12h12M12 8l4 4-4 4"/>',
+  hfill: '<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>',
+  bookmark: '<path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4.5L6 20V5a1 1 0 0 1 1-1z"/>',
+  quote: '<path d="M9.5 7C6.2 7.6 4.5 9.8 4.5 13.2V17h5v-5H6.7M19.5 7c-3.3.6-5 2.8-5 6.2V17h5v-5h-2.8"/>',
+  page: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.8 3v18M5 7.5h14"/>',
+  share: '<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.3 10.8l6.9-4M8.3 13.2l6.9 4"/>',
+  puzzle: '<path d="M9.5 4.5a2 2 0 1 1 4 0V6H17a1 1 0 0 1 1 1v3.5h1.5a2 2 0 1 1 0 4H18V18a1 1 0 0 1-1 1h-3.5v-1.5a2 2 0 1 0-4 0V19H6a1 1 0 0 1-1-1v-3.5h1.5a2 2 0 1 0 0-4H5V7a1 1 0 0 1 1-1h3.5z"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.3 9.3a2.8 2.8 0 1 1 4.2 2.5c-1 .6-1.5 1.1-1.5 2.2M12 17h.01"/>',
+  chev: '<path d="M7 10l5 5 5-5"/>',
+  archive: '<path d="M4 8h16v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19zM3 4h18v4H3zM10 12.5h4"/>',
+  external: '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+  import: '<path d="M12 4v10M8 10.5l4 4 4-4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+  pdfin: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v6M9.5 15l2.5 2.5 2.5-2.5"/>',
+  compare: '<rect x="3.5" y="4.5" width="7" height="15" rx="1.5"/><rect x="13.5" y="4.5" width="7" height="15" rx="1.5"/>',
+  window: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9.5h17"/>',
+  userplus: '<circle cx="10" cy="8" r="4"/><path d="M2.5 21a7.5 7.5 0 0 1 12.5-5.5M18 14v6M15 17h6"/>',
 };
 L.svg = function (name, size = 16) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -148,10 +176,37 @@ L.slug = s => (String(s || 'document').normalize('NFD').replace(/[\u0300-\u036f]
   .replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'document').slice(0, 60);
 
 L.toast = function (msg, kind = '') {
-  const t = L.h('div', { class: 'toast ' + kind, text: msg });
-  document.body.appendChild(t);
-  requestAnimationFrame(() => t.classList.add('show'));
-  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2600);
+  let box = L.$('#toasts');
+  if (!box) box = document.body.appendChild(L.h('div', { id: 'toasts', role: 'status', 'aria-live': 'polite' }));
+  const live = Array.from(box.children).filter(x => !x._out);
+  const drop = t => { if (t._out) return; t._out = true; clearTimeout(t._t); t.classList.remove('show'); setTimeout(() => t.remove(), 260); };
+  // Le même message ne s'empile pas : il reste simplement affiché plus longtemps
+  let t = live.find(x => x._msg === msg);
+  if (!t) {
+    live.slice(0, Math.max(0, live.length - 2)).forEach(drop);   // trois messages au plus
+    t = L.h('div', { class: 'toast ' + kind, text: msg });
+    t._msg = msg;
+    t.onclick = () => drop(t);
+    box.appendChild(t);
+    requestAnimationFrame(() => t.classList.add('show'));
+  }
+  clearTimeout(t._t);
+  // (un long message laisse le temps d'être lu)
+  t._t = setTimeout(() => drop(t), Math.min(7000, 2200 + String(msg).length * 28));
+};
+/* Copie dans le presse-papiers, avec un message dans tous les cas */
+L.copyText = async function (text, ok) {
+  try { await navigator.clipboard.writeText(text); L.toast(ok || 'Copié'); return true; }
+  catch (e) {
+    // Presse-papiers refusé (fenêtre sans le focus, navigateur ancien) : copie classique
+    const ta = L.h('textarea', { style: { position: 'fixed', left: '-9999px', top: '0' } }); ta.value = text;
+    document.body.appendChild(ta); ta.select();
+    let done = false;
+    try { done = document.execCommand('copy'); } catch (x) { done = false; }
+    ta.remove();
+    L.toast(done ? (ok || 'Copié') : 'Copie impossible : sélectionnez le texte et faites Ctrl+C.', done ? '' : 'err');
+    return done;
+  }
 };
 
 L.store = {

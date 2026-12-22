@@ -1,5 +1,5 @@
 /* Écran d'accueil (dans l'esprit de Google Docs) :
-   « Créer un document » à partir des modèles, puis « Documents récents » — fichiers
+   « Nouveau document » à partir des modèles, puis « Documents récents » — fichiers
    en ligne, documents partagés (Live), fichiers récents du PC et document en cours —
    avec aperçu de la première page, recherche, filtres, vue grille / liste et tri. */
 (function () {
@@ -12,7 +12,7 @@
   let view = pref.get('lhe-accueil-vue', 'grid');   // 'grid' | 'list'
   let sort = pref.get('lhe-accueil-tri', 'date');   // 'date' | 'name'
   let filter = 'all';
-  let root = null, list = null, search = null, items = [], loading = false, token = 0;
+  let root = null, list = null, search = null, items = [], loading = false, token = 0, shownFor = '';
   const docCache = new Map();
 
   /* ---------- Icônes (traits, couleur du texte) ---------- */
@@ -77,23 +77,34 @@
     io.unobserve(e.target);
     if (e.target._draw) { queue.push(e.target._draw); pump(); }
   }), { rootMargin: '300px' }) : null;
-  function thumb(getDoc, fallback, cls) {
-    const box = L.h('div', { class: 'home-thumb' + (cls ? ' ' + cls : '') });
-    const fall = () => { if (fallback) box.appendChild(fallback()); box.classList.add('ready'); };
+  // La largeur des cartes suit celle de la fenêtre : l'aperçu est remis à l'échelle avec elles
+  const ro = 'ResizeObserver' in window ? new ResizeObserver(es => es.forEach(e => { if (e.target._fit) e.target._fit(); })) : null;
+  function thumb(getDoc, fallback, sheet) {
+    const box = L.h('div', { class: 'home-thumb' });
+    // Carte de document : la page est posée dans un cadre ; modèle : elle le remplit
+    const host = sheet ? box.appendChild(L.h('div', { class: 'home-sheet' })) : box;
+    const fall = () => { if (fallback) host.appendChild(fallback()); box.classList.add('ready'); };
     if (!getDoc) { fall(); return box; }
+    // Carte retirée (filtre, recherche) avant d'être dessinée : elle le sera à son retour
+    const later = () => { if (io) io.observe(box); };
     box._draw = async () => {
-      if (!root || root.hidden || !box.isConnected) return;
+      if (!root || root.hidden || !box.isConnected) return later();
       let doc = null;
       try { doc = await getDoc(); } catch (e) { doc = null; }
-      if (!doc || !box.isConnected) return fall();
+      if (!box.isConnected) return later();
+      if (!doc) return fall();
       const pg = pageOf(doc);
       const sc = L.h('div', { class: 'home-scale' }, pg);
-      box.appendChild(sc);
+      host.appendChild(sc);
       // On rogne une partie des (larges) marges LaTeX : l'aperçu est plus lisible
       const cs = getComputedStyle(pg);
       const cx = (parseFloat(cs.paddingLeft) || 0) * 0.55, cy = (parseFloat(cs.paddingTop) || 0) * 0.45;
-      const k = (box.clientWidth || 160) / (W - 2 * cx);
-      sc.style.transform = 'scale(' + k + ') translate(' + (-cx) + 'px, ' + (-cy) + 'px)';
+      host._fit = () => {
+        if (!host.clientWidth) return;
+        sc.style.transform = 'scale(' + host.clientWidth / (W - 2 * cx) + ') translate(' + (-cx) + 'px, ' + (-cy) + 'px)';
+      };
+      host._fit();
+      if (ro) ro.observe(host);
       requestAnimationFrame(() => box.classList.add('ready'));
     };
     if (io) io.observe(box); else { queue.push(box._draw); pump(); }
@@ -162,16 +173,21 @@
   }
 
   /* ---------- Documents récents ---------- */
+  let snapText = null, snapDoc = null, snapRev = 0;
+  function currentItem() {
+    const text = JSON.stringify(App.doc);
+    if (text !== snapText) { snapText = text; snapDoc = JSON.parse(text); snapRev++; }
+    const snap = snapDoc;
+    const live = L.Collab && L.Collab.active() && L.Collab.session();
+    return { kind: 'current', rev: snapRev, name: docLabel(), t: Date.now(), doc: () => snap,
+      where: live ? 'Partagé (Live)' : D() && D().linked() ? 'Mes fichiers en ligne' : App.filePath ? 'Sur ce PC' : 'Pas encore enregistré',
+      shared: !!live };
+  }
   async function collect() {
     const out = [];
     const curFile = D() && D().linked() && D().link();
     const curLive = L.Collab && L.Collab.active() && L.Collab.session();
-    if (App.doc) {
-      const snap = JSON.parse(JSON.stringify(App.doc));
-      out.push({ kind: 'current', name: docLabel(), t: Date.now(), doc: () => snap,
-        where: curLive ? 'Partagé (Live)' : curFile ? 'Mes fichiers en ligne' : App.filePath ? 'Sur ce PC' : 'Pas encore enregistré',
-        shared: !!curLive });
-    }
+    if (App.doc) out.push(currentItem());
     const jobs = [];
     if (D() && D().available()) {
       jobs.push(D().list().then(fs => fs.filter(f => !f.deleted_at && !(curFile && curFile.id === f.id)).forEach(f => out.push({
@@ -228,20 +244,19 @@
     el.addEventListener('contextmenu', e => { e.preventDefault(); menu(it, moreBtn, nameEl, e); });
     moreBtn.addEventListener('click', e => { e.stopPropagation(); menu(it, moreBtn, nameEl); });
   }
-  function card(it, i) {
+  function card(it) {
     const nameEl = L.h('b', { text: it.name });
     const more = L.h('button', { class: 'home-more', title: 'Plus d\'actions', 'aria-label': 'Plus d\'actions' }, ico('more'));
-    const th = thumb(it.doc || null, placeholder(it.kind === 'live' ? 'users' : 'pen', it.kind === 'live' ? 'Document partagé' : ''));
+    const th = thumb(it.doc || null, placeholder(it.kind === 'live' ? 'users' : 'pen', it.kind === 'live' ? 'Document partagé' : ''), true);
     if (it.kind === 'current') th.appendChild(L.h('span', { class: 'home-ribbon', text: 'Ouvert' }));
     const c = L.h('div', { class: 'home-doc' + (it.kind === 'current' ? ' cur' : ''), tabindex: '0', role: 'button', title: it.kind === 'pc' ? it.path : it.name },
       th,
       L.h('div', { class: 'home-doc-i' }, nameEl,
         L.h('div', { class: 'home-doc-m' }, typeIcon(it), sharedTag(it), L.h('span', { class: 'home-when', text: metaText(it) }), more)));
-    c.style.setProperty('--i', Math.min(i, 14));
     bindOpen(c, it, nameEl, more);
     return c;
   }
-  function row(it, i) {
+  function row(it) {
     const nameEl = L.h('b', { text: it.name });
     const more = L.h('button', { class: 'home-more', title: 'Plus d\'actions', 'aria-label': 'Plus d\'actions' }, ico('more'));
     const r = L.h('div', { class: 'home-row' + (it.kind === 'current' ? ' cur' : ''), tabindex: '0', role: 'button', title: it.kind === 'pc' ? it.path : it.name },
@@ -249,7 +264,6 @@
       L.h('div', { class: 'home-row-o', text: it.kind === 'current' ? it.where : it.owner }),
       L.h('div', { class: 'home-row-d', text: it.kind === 'current' ? 'maintenant' : when(it.t) }),
       more);
-    r.style.setProperty('--i', Math.min(i, 14));
     bindOpen(r, it, nameEl, more);
     return r;
   }
@@ -299,7 +313,9 @@
     document.body.appendChild(m);
     const r = anchor.getBoundingClientRect();
     const x = ev ? ev.clientX : r.right - m.offsetWidth, y = ev ? ev.clientY : r.bottom + 4;
-    m.style.left = Math.max(8, Math.min(window.innerWidth - m.offsetWidth - 8, x)) + 'px';
+    const mx = Math.max(8, Math.min(window.innerWidth - m.offsetWidth - 8, x));
+    m.style.left = mx + 'px';
+    m.style.setProperty('--ox', Math.max(0, (ev ? x : r.right - 14) - mx) + 'px');   // le menu se déplie depuis le clic
     m.style.top = Math.max(8, Math.min(window.innerHeight - m.offsetHeight - 8, y)) + 'px';
     const first = m.querySelector('button'); if (first) first.focus();
     m.addEventListener('keydown', e => {
@@ -307,11 +323,15 @@
       if (e.key === 'ArrowDown') { e.preventDefault(); bs[(k + 1) % bs.length].focus(); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); bs[(k - 1 + bs.length) % bs.length].focus(); }
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(); anchor.focus(); }
+      else if (e.key === 'Tab') closeMenu();
     });
     setTimeout(() => document.addEventListener('mousedown', outside, true), 0);
   }
   const outside = e => { if (!e.target.closest('.home-menu')) closeMenu(); };
-  function closeMenu() { L.$$('.home-menu').forEach(m => m.remove()); document.removeEventListener('mousedown', outside, true); }
+  function closeMenu() {
+    L.$$('.home-menu:not(.out)').forEach(m => { m.classList.add('out'); setTimeout(() => m.remove(), 110); });
+    document.removeEventListener('mousedown', outside, true);
+  }
 
   /* ---------- Liste des récents ---------- */
   function visibleItems() {
@@ -323,34 +343,70 @@
     return out.sort((a, b) => (a.kind === 'current') !== (b.kind === 'current') ? (a.kind === 'current' ? -1 : 1)
       : sort === 'name' ? a.name.localeCompare(b.name, 'fr', { sensitivity: 'base', numeric: true }) : b.t - a.t);
   }
+  /* Les cartes déjà dessinées sont gardées : filtrer, trier ou chercher ne redessine rien,
+     les cartes restantes glissent à leur nouvelle place. */
+  const nodes = new Map();
+  const keyOf = (v, it) => [v, it.kind, it.id || it.path || '', it.kind === 'current' ? it.rev : it.t, it.name, it.where, it.owner, it.shared, it.d ? it.d.role + '/' + it.d.is_owner : ''].join('|');
+  const nodeOf = it => { const k = keyOf(view, it); if (!nodes.has(k)) nodes.set(k, view === 'list' ? row(it) : card(it)); return nodes.get(k); };
+  const forget = () => { const live = new Set(items.flatMap(it => [keyOf('list', it), keyOf('grid', it)])); nodes.forEach((n, k) => { if (!live.has(k)) nodes.delete(k); }); };
+  function sync(parent, kids) {
+    const keep = new Set(kids);
+    Array.from(parent.childNodes).forEach(c => { if (!keep.has(c)) c.remove(); });
+    kids.forEach((k, i) => { if (parent.childNodes[i] !== k) parent.insertBefore(k, parent.childNodes[i] || null); });
+  }
+  const calm = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  function moving(els, change) {
+    const old = new Map(els.filter(e => e.isConnected).map(e => [e, e.getBoundingClientRect()]));
+    const focus = document.activeElement;
+    change();
+    if (focus && focus !== document.activeElement && focus.isConnected && els.includes(focus)) focus.focus({ preventScroll: true });
+    let n = 0;
+    const now = els.map(e => [e, old.get(e), e.getBoundingClientRect()]);   // (toutes les mesures d'abord)
+    now.forEach(([e, a, b]) => {
+      if (!a) {                                             // nouvelle carte : apparaît
+        e.style.setProperty('--i', Math.min(n++, 14));
+        e.classList.add('in');
+        e.addEventListener('animationend', () => e.classList.remove('in'), { once: true });
+        return;
+      }
+      const dx = a.left - b.left, dy = a.top - b.top;
+      if (calm.matches || !e.animate || (!dx && !dy) || Math.abs(dy) > window.innerHeight) return;
+      e.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2, .8, .25, 1)' });
+    });
+  }
+  const grid = L.h('div', { class: 'home-grid' }), table = L.h('div', { class: 'home-table' });
   function paintList() {
     if (!list) return;
     const vis = visibleItems();
     const logged = D() && D().available();
     const kids = [];
-    if (!logged) kids.push(L.h('div', { class: 'home-banner' },
+    if (!logged && pref.get('lhe-accueil-bandeau', '1') === '1') kids.push(L.h('div', { class: 'home-banner' },
       L.h('span', { class: 'home-banner-ic' }, ico('cloud')),
       L.h('div', { class: 'home-banner-t' }, L.h('b', { text: 'Retrouvez vos documents partout' }),
         L.h('span', { text: 'Connectez-vous pour voir ici vos fichiers en ligne et les documents partagés avec vous, depuis n\'importe quel ordinateur.' })),
       L.h('button', { class: 'btn', text: 'Créer un compte', onclick: () => L.dlgAuth('signup', () => refresh()) }),
-      L.h('button', { class: 'btn primary', text: 'Se connecter', onclick: () => L.dlgAuth('login', () => refresh()) })));
+      L.h('button', { class: 'btn primary', text: 'Se connecter', onclick: () => L.dlgAuth('login', () => refresh()) }),
+      L.h('button', { class: 'home-clear', title: 'Ne plus afficher', 'aria-label': 'Ne plus afficher ce message', onclick: () => { pref.set('lhe-accueil-bandeau', '0'); paintList(); } }, ico('x'))));
     if (items.err) kids.push(L.h('div', { class: 'home-note', text: items.err }));
+    const els = vis.map(nodeOf);
+    // Silhouettes grises : seulement la première fois, quand il n'y a encore rien à montrer
+    const skel = loading && !items.some(it => it.kind !== 'current');
+    let inner;
     if (view === 'list') {
-      const box = L.h('div', { class: 'home-table' },
-        L.h('div', { class: 'home-row head' }, L.h('div', { text: 'Nom' }), L.h('div', { text: 'Propriétaire / emplacement' }), L.h('div', { text: sort === 'name' ? 'Modifié' : 'Dernière modification' }), L.h('div')));
-      let g = null, i = 0;
-      vis.forEach(it => {
+      inner = [L.h('div', { class: 'home-row head' }, L.h('div', { text: 'Nom' }), L.h('div', { text: 'Propriétaire / emplacement' }), L.h('div', { text: sort === 'name' ? 'Modifié' : 'Dernière modification' }), L.h('div'))];
+      let g = null;
+      vis.forEach((it, i) => {
         const gg = sort === 'date' ? (it.kind === 'current' ? 'Document ouvert' : groupOf(it.t)) : null;
-        if (gg && gg !== g) { g = gg; box.appendChild(L.h('div', { class: 'home-group', text: g })); }
-        box.appendChild(row(it, i++));
+        if (gg && gg !== g) { g = gg; inner.push(L.h('div', { class: 'home-group', text: g })); }
+        inner.push(els[i]);
       });
-      if (loading) for (let k = 0; k < 3; k++) box.appendChild(L.h('div', { class: 'home-row skel' }, L.h('div', null, L.h('i')), L.h('div', null, L.h('i')), L.h('div', null, L.h('i')), L.h('div')));
-      kids.push(box);
+      if (skel) for (let k = 0; k < 3; k++) inner.push(L.h('div', { class: 'home-row skel' }, L.h('div', null, L.h('i')), L.h('div', null, L.h('i')), L.h('div', null, L.h('i')), L.h('div')));
     } else {
-      const grid = L.h('div', { class: 'home-grid' }, ...vis.map(card));
-      if (loading) for (let k = 0; k < 4; k++) grid.appendChild(L.h('div', { class: 'home-doc skel' }, L.h('div', { class: 'home-thumb' }), L.h('div', { class: 'home-doc-i' }, L.h('i'), L.h('i'))));
-      kids.push(grid);
+      inner = els.slice();
+      if (skel) for (let k = 0; k < 4; k++) inner.push(L.h('div', { class: 'home-doc skel' }, L.h('div', { class: 'home-thumb' }), L.h('div', { class: 'home-doc-i' }, L.h('i'), L.h('i'))));
     }
+    const box = view === 'list' ? table : grid;
+    kids.push(box);
     const others = vis.filter(it => it.kind !== 'current').length;
     if (!loading && !others) {
       const q = search.value.trim();
@@ -362,7 +418,7 @@
             : filter === 'pc' ? 'Les fichiers que vous ouvrez ou enregistrez sur cet ordinateur apparaissent ici.'
               : 'Créez un document à partir d\'un modèle ci-dessus, ou ouvrez un fichier.' })));
     }
-    list.replaceChildren(...kids);
+    moving(els, () => { sync(box, inner); sync(list, kids); });
   }
   function emptyArt() {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -377,13 +433,17 @@
     const my = ++token;
     paintTop();
     loading = true;
-    // Le document en cours s'affiche tout de suite ; le reste arrive ensuite
-    if (!items.length && App.doc) items = [{ kind: 'current', name: docLabel(), t: Date.now(), doc: (s => () => s)(JSON.parse(JSON.stringify(App.doc))), where: '' }];
+    // Tout de suite : le document en cours et ce qui était affiché la dernière fois (même compte) ;
+    // la liste à jour arrive ensuite, sans que l'écran se vide
+    const me = C() && C().available() && C().user() ? C().uid() : '';
+    if (me !== shownFor) { items = []; nodes.clear(); shownFor = me; }
+    items = [...(App.doc ? [currentItem()] : []), ...items.filter(it => it.kind !== 'current' && !(it.path && it.path === App.filePath))];
     paintList();
     const got = await collect();
     if (my !== token) return;
     items = got; loading = false;
     paintList();
+    forget();
   }
 
   /* ---------- Barre du haut ---------- */
@@ -400,10 +460,14 @@
     back.querySelector('.home-back-n').textContent = App.doc ? docLabel() : '';
   }
   function seg(values, cur, onPick, cls) {
-    const box = L.h('div', { class: 'home-seg ' + (cls || ''), role: 'tablist' });
+    // Le fond du choix en cours glisse d'un bouton à l'autre
+    const mark = L.h('span', { class: 'home-seg-i' });
+    const box = L.h('div', { class: 'home-seg sl ' + (cls || ''), role: 'tablist' }, mark);
+    const place = () => { const b = box.querySelector('.on'); if (b && b.offsetWidth) { mark.style.width = b.offsetWidth + 'px'; mark.style.transform = 'translateX(' + b.offsetLeft + 'px)'; } };
+    if (window.ResizeObserver) new ResizeObserver(place).observe(box);
     values.forEach(([v, label, icon]) => {
       const b = L.h('button', { class: v === cur ? 'on' : '', role: 'tab', 'aria-selected': String(v === cur), title: label }, icon ? ico(icon) : null, icon && cls === 'icons' ? null : label);
-      b.onclick = () => { box.querySelectorAll('button').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-selected', 'false'); }); b.classList.add('on'); b.setAttribute('aria-selected', 'true'); onPick(v); };
+      b.onclick = () => { box.querySelectorAll('button').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-selected', 'false'); }); b.classList.add('on'); b.setAttribute('aria-selected', 'true'); place(); onPick(v); };
       box.appendChild(b);
     });
     return box;
@@ -431,7 +495,7 @@
           L.h('button', { class: 'home-acc' }))),
       L.h('div', { class: 'home-scroll' },
         L.h('section', { class: 'home-create' }, L.h('div', { class: 'home-wrap' },
-          L.h('div', { class: 'home-h' }, L.h('h2', { text: 'Créer un document' }),
+          L.h('div', { class: 'home-h' }, L.h('h2', { text: 'Nouveau document' }),
             L.h('div', { class: 'home-chips' },
               chip('folder', 'Ouvrir du PC', async () => { if (await canLeave()) App.open(true); }, 'Ouvrir un fichier .lhe de l\'ordinateur (Ctrl+O)'),
               chip('link', 'Lien reçu', () => L.dlgOpenShare(), 'Ouvrir un lien de partage qu\'on vous a envoyé'),
@@ -450,7 +514,7 @@
     document.body.appendChild(root);
     root.addEventListener('keydown', e => {
       if (!L.$('#modal').hidden) return;
-      if (e.key === 'Escape' && !L.$('.home-menu') && !e.target.closest('input')) { e.preventDefault(); if (App.doc) hide(); }
+      if (e.key === 'Escape' && !L.$('.home-menu:not(.out)') && !e.target.closest('input:not([type=search])')) { e.preventDefault(); if (App.doc) hide(); }
       else if (e.key === '/' && !e.target.closest('input, textarea')) { e.preventDefault(); search.focus(); }
     });
   }
@@ -463,14 +527,14 @@
     root.hidden = false;
     document.body.classList.add('home-on');
     search.value = ''; root.querySelector('.home-clear').hidden = true;
-    items = [];
-    root.querySelector('.home-scroll').scrollTop = 0;
+    root.querySelector('.home-scroll').scrollTo({ top: 0, behavior: 'instant' });
     refresh();
     setTimeout(() => { if (!root.hidden && L.$('#modal').hidden) search.focus({ preventScroll: true }); }, 60);
   }
   function hide() {
     if (!root || root.hidden) return;
     closeMenu();
+    if (root.contains(document.activeElement)) document.activeElement.blur();   // l'accueil s'efface en fondu : rien ne doit plus s'y écrire
     root.hidden = true;
     document.body.classList.remove('home-on');
     token++;

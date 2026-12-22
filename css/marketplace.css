@@ -10,8 +10,9 @@
   --mk-hero: linear-gradient(120deg, #1d2536 0%, #241f35 55%, #2d2519 100%);
 }
 
-#market { position: fixed; inset: 0; z-index: 62; display: flex; flex-direction: column; background: var(--h-bg); color: var(--txt); font-family: var(--ui); animation: home-in .18s ease-out; }
-#market[hidden] { display: none; }
+#market { position: fixed; inset: 0; z-index: 62; display: flex; flex-direction: column; background: var(--h-bg); color: var(--txt); font-family: var(--ui); transition: opacity .18s ease-out, display .18s allow-discrete; }
+#market[hidden] { opacity: 0; pointer-events: none; }
+@starting-style { #market:not([hidden]) { opacity: 0; } }
 #market .mk-top { grid-template-columns: minmax(0, 1fr) minmax(240px, 560px) minmax(0, 1fr); }
 .mk-top-l { display: flex; align-items: center; gap: 14px; min-width: 0; overflow: hidden; }
 .mk-close { flex: none; }
@@ -37,7 +38,7 @@
 .mk-list { padding: 22px 0 60px; }
 .mk-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
 .mk-cats { display: flex; gap: 6px; flex-wrap: wrap; }
-.mk-cat { height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid var(--h-line); background: var(--panel); color: var(--txt2); font: inherit; font-size: 12.5px; cursor: pointer; }
+.mk-cat { height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--h-line); background: var(--panel); color: var(--txt2); font: inherit; font-size: 12.5px; cursor: pointer; }
 .mk-cat:hover { border-color: var(--acc-line); }
 .mk-cat.on { background: var(--acc-bg); border-color: var(--acc-line); color: var(--acc2); font-weight: 600; }
 .mk-count { margin-left: auto; color: var(--mut); font-size: 12.5px; }
@@ -81,11 +82,11 @@
 .mk-skel-t.w { width: 70%; height: 14px; }
 
 /* Boutons */
-.mk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid var(--line2); background: var(--panel); color: var(--txt); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .12s, border-color .12s, filter .12s, box-shadow .12s; }
+.mk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 16px; border-radius: 9px; border: 1px solid var(--line2); background: var(--panel); color: var(--txt); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .12s, border-color .12s, filter .12s, box-shadow .12s; }
 .mk-btn .h-ico { width: 16px; height: 16px; }
 .mk-btn:hover { border-color: var(--acc-line); background: var(--h-hover); }
 .mk-btn.sm { height: 31px; padding: 0 14px; font-size: 12.5px; }
-.mk-btn.lg { height: 42px; padding: 0 30px; font-size: 14px; border-radius: 21px; }
+.mk-btn.lg { height: 42px; padding: 0 30px; font-size: 14px; border-radius: 11px; }
 .mk-btn.primary { background: var(--acc); border-color: var(--acc); color: #fff; box-shadow: 0 1px 3px rgba(43, 76, 126, .3); }
 .mk-btn.primary:hover { filter: brightness(1.1); background: var(--acc); }
 .mk-btn.ok { background: var(--mk-ok-bg); border-color: transparent; color: var(--mk-ok); }
@@ -187,7 +188,7 @@ p.mk-rev-note { margin: 0; padding: 16px; border: 1px dashed var(--h-line); bord
 .mk-hero-acc { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 16px; padding: 10px 12px 10px 14px; max-width: 640px; border-radius: 12px; background: color-mix(in srgb, var(--panel) 75%, transparent); border: 1px solid var(--h-line); font-size: 13px; line-height: 1.45; }
 .mk-hero-acc > .h-ico { flex: none; width: 18px; height: 18px; color: var(--acc2); }
 .mk-hero-acc > span { flex: 1 1 260px; min-width: 0; }
-.mk-acc { display: inline-flex; align-items: center; gap: 7px; height: 34px; max-width: 220px; padding: 0 14px 0 10px; border-radius: 17px; background: var(--h-search); color: var(--txt); font-size: 13px; font-weight: 600; }
+.mk-acc { display: inline-flex; align-items: center; gap: 7px; height: 34px; max-width: 220px; padding: 0 14px 0 10px; border-radius: 9px; background: var(--h-search); color: var(--txt); font-size: 13px; font-weight: 600; }
 .mk-acc .h-ico { flex: none; width: 17px; height: 17px; color: var(--acc2); }
 .mk-acc span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mk-pick { display: flex; gap: 2px; }

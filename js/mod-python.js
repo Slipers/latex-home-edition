@@ -559,7 +559,7 @@
         const cmd = pipCmd(PIP[mod] || mod);
         text = 'La bibliothèque <b>' + L.escHtml(mod) + '</b> n\'est pas installée. Pour l\'installer, ouvrez un terminal (invite de commandes) et tapez :';
         const c = L.h('code', { text: cmd });
-        extra = L.h('div', { class: 'pyc-cmd' }, c, tbtn('copy', 'Copier', () => { navigator.clipboard.writeText(cmd).then(() => L.toast('Commande copiée')); }));
+        extra = L.h('div', { class: 'pyc-cmd' }, c, tbtn('copy', 'Copier', () => { L.copyText(cmd, 'Commande copiée'); }));
       }
     }
     if (a.type === 'FileNotFoundError') text += App.filePath && bridge && bridge.kind === 'desktop' ? ' Le code s\'exécute dans le dossier du document : rangez le fichier à côté du document .lhe.' : ' Enregistrez le document sur l\'ordinateur (.lhe) : le code s\'exécutera alors dans son dossier et pourra lire un fichier rangé à côté.';
@@ -616,7 +616,7 @@
 
   /* ---------- Copier, insérer, enregistrer ---------- */
   const outText = r => r.res.output.map(o => o.t).join('').replace(/\r\n/g, '\n').replace(/\s+$/, '');
-  function copyOut(r) { navigator.clipboard.writeText(outText(r)).then(() => L.toast('Sortie copiée'), () => L.toast('Copie impossible', 'err')); }
+  function copyOut(r) { L.copyText(outText(r), 'Sortie copiée'); }
   function insertOut(id, r) {
     const text = outText(r);
     if (!text) return L.toast('Rien à insérer.');

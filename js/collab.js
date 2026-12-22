@@ -494,9 +494,8 @@
       const ctx = { doc: App.doc, mode: 'edit', nums: info.nums, toc: info.toc, bib: info.bib, lang: App.doc.meta.lang, meta: App.doc.meta };
       // Un changement de page au milieu d'un texte modifié disparaît avec lui : on remet
       // les pages tout de suite (sinon tout ce qui suit remonte jusqu'à la mise en page suivante)
-      const hadBreak = targets.some(t => t.el.querySelector('.pg-float'));
       targets.forEach(t => patchField(t.el, t.val, t.code, ctx));
-      if (hadBreak || App.pagesStale()) App.layoutSheets(true);
+      if (!App.alignSheets()) App.layoutSheets(true);
       App.pagesSoon();
       App.refreshAux();
       if (!canEdit()) lockFields();

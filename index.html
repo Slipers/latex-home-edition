@@ -34,40 +34,40 @@
     <button class="share-pill drive-pill" id="driveStatus" hidden></button>
     <button class="share-pill" id="shareStatus" data-act="share" hidden></button>
     <div class="collab-bar" id="collabBar" hidden></div>
-    <nav class="tb">
+    <nav class="tb" aria-label="Barre d'outils">
       <div class="tb-group g-file">
-        <button data-act="new" data-lv="2" title="Nouveau document : accueil avec les modèles et vos documents récents"><i>＋</i><span>Nouveau</span></button>
-        <button data-act="open" data-lv="2" title="Ouvrir un fichier .lhe (Ctrl+O)"><i>📂</i><span>Ouvrir</span></button>
-        <button data-act="save" data-lv="2" title="Enregistrer (Ctrl+S) — Ctrl+Maj+S : enregistrer sur le PC sous un autre nom"><i>💾</i><span>Enregistrer</span></button>
-        <button data-act="drive" data-lv="3" title="Mes fichiers en ligne : vos documents rangés avec votre compte, retrouvables depuis n'importe quel ordinateur (Ctrl+Maj+O)"><i>☁</i><span>Mes fichiers</span></button>
+        <button data-act="new" data-lv="1" title="Nouveau document : accueil avec les modèles et vos documents récents"><i data-ico="newdoc"></i><span>Nouveau</span></button>
+        <button data-act="open" data-lv="1" title="Ouvrir un fichier .lhe (Ctrl+O)"><i data-ico="folder"></i><span>Ouvrir</span></button>
+        <button data-act="save" data-lv="1" title="Enregistrer (Ctrl+S) — Ctrl+Maj+S : enregistrer sur le PC sous un autre nom"><i data-ico="save"></i><span>Enregistrer</span></button>
+        <button data-act="drive" data-lv="3" title="Mes fichiers en ligne : vos documents rangés avec votre compte, retrouvables depuis n'importe quel ordinateur (Ctrl+Maj+O)"><i data-ico="cloud"></i><span>Mes fichiers</span></button>
       </div>
       <div class="tb-group g-edit">
-        <button data-act="undo" title="Annuler (Ctrl+Z)"><i>↶</i></button>
-        <button data-act="redo" title="Rétablir (Ctrl+Y)"><i>↷</i></button>
-        <button data-act="find" title="Rechercher et remplacer (Ctrl+F)"><i>⌕</i></button>
+        <button data-act="undo" title="Annuler (Ctrl+Z)"><i data-ico="undo"></i></button>
+        <button data-act="redo" title="Rétablir (Ctrl+Y)"><i data-ico="redo"></i></button>
+        <button data-act="find" title="Rechercher et remplacer (Ctrl+F)"><i data-ico="search"></i></button>
       </div>
       <div class="tb-group fmt">
         <button data-fmt="bold" title="Gras (Ctrl+B)"><b>G</b></button>
-        <button data-fmt="italic" title="Italique (Ctrl+I)"><i style="font-family:Georgia,serif">I</i></button>
+        <button data-fmt="italic" title="Italique (Ctrl+I)"><i class="serif">I</i></button>
         <button data-fmt="underline" title="Souligné (Ctrl+U)"><u>S</u></button>
         <button data-fmt="subscript" title="Indice">x<sub>2</sub></button>
         <button data-fmt="superscript" title="Exposant">x<sup>2</sup></button>
-        <button data-fmt="code" title="Police machine à écrire" style="font-family:Consolas,monospace">&lt;/&gt;</button>
+        <button data-fmt="code" title="Police machine à écrire"><i data-ico="code"></i></button>
         <div class="dropdown">
-          <button data-act="color-menu" title="Couleur du texte"><span style="font-weight:700;border-bottom:3px solid #E00000;line-height:1">A</span></button>
+          <button data-act="color-menu" aria-haspopup="true" title="Couleur du texte"><span class="tb-color">A</span><i class="chev" data-ico="chev"></i></button>
           <div class="menu color-menu" id="colorMenu">
-            <button data-color="" title="Noir (par défaut)" style="color:#000">A</button>
-            <button data-color="rouge" title="Rouge" style="color:#E00000">A</button>
-            <button data-color="bleu" title="Bleu" style="color:#1F4FBF">A</button>
-            <button data-color="vert" title="Vert" style="color:#1E8E3E">A</button>
-            <button data-color="orange" title="Orange" style="color:#E07000">A</button>
-            <button data-color="violet" title="Violet" style="color:#7B2FBE">A</button>
-            <button data-color="gris" title="Gris" style="color:#6B6B6B">A</button>
-            <button data-act="fbox" class="fbox-btn" title="Encadrer le texte sélectionné (ou retirer le cadre)"><span style="border:1px solid currentColor;padding:0 3px">A</span></button>
+            <button data-color="" title="Noir (par défaut)" style="--c:#1f2430">A</button>
+            <button data-color="rouge" title="Rouge" style="--c:#E00000">A</button>
+            <button data-color="bleu" title="Bleu" style="--c:#1F4FBF">A</button>
+            <button data-color="vert" title="Vert" style="--c:#1E8E3E">A</button>
+            <button data-color="orange" title="Orange" style="--c:#E07000">A</button>
+            <button data-color="violet" title="Violet" style="--c:#7B2FBE">A</button>
+            <button data-color="gris" title="Gris" style="--c:#6B6B6B">A</button>
+            <button data-act="fbox" class="fbox-btn" title="Encadrer le texte sélectionné (ou retirer le cadre)"><span>A</span></button>
           </div>
         </div>
         <div class="dropdown">
-          <button data-act="size-menu" title="Taille du texte sélectionné"><span style="font-size:11px">A</span><span style="font-size:15px;margin-left:-3px">A</span></button>
+          <button data-act="size-menu" aria-haspopup="true" title="Taille du texte sélectionné"><span class="tb-size"><small>A</small>A</span><i class="chev" data-ico="chev"></i></button>
           <div class="menu mini-menu size-menu" id="sizeMenu">
             <button data-size="s-tiny" style="font-size:9px">Minuscule</button>
             <button data-size="s-script" style="font-size:10px">Très petit</button>
@@ -84,81 +84,83 @@
           </div>
         </div>
         <div class="dropdown">
-          <button data-act="align-menu" title="Alignement du paragraphe (Ctrl+J / L / E / R)" class="ic-align">☰</button>
+          <button data-act="align-menu" aria-haspopup="true" title="Alignement du paragraphe (Ctrl+J / L / E / R)"><i data-ico="alignJ"></i><i class="chev" data-ico="chev"></i></button>
           <div class="menu mini-menu" id="alignMenu">
-            <button data-align="justify">▤ Justifié <kbd>Ctrl+J</kbd></button>
-            <button data-align="left">⫷ À gauche <kbd>Ctrl+L</kbd></button>
-            <button data-align="center">☰ Centré <kbd>Ctrl+E</kbd></button>
-            <button data-align="right">⫸ À droite <kbd>Ctrl+R</kbd></button>
+            <button data-align="justify"><i data-ico="alignJ"></i><span>Justifié</span><kbd>Ctrl+J</kbd></button>
+            <button data-align="left"><i data-ico="alignL"></i><span>À gauche</span><kbd>Ctrl+L</kbd></button>
+            <button data-align="center"><i data-ico="alignC"></i><span>Centré</span><kbd>Ctrl+E</kbd></button>
+            <button data-align="right"><i data-ico="alignR"></i><span>À droite</span><kbd>Ctrl+R</kbd></button>
             <hr>
-            <button data-act="rtag">⇥ Texte à droite <small>(barème, points… de la ligne)</small></button>
-            <button data-act="hfill">⟷ Espace extensible <small>(pousse la suite à droite)</small></button>
+            <button data-act="rtag"><i data-ico="rtag"></i><span>Texte à droite<small>Barème, points… en bout de ligne</small></span></button>
+            <button data-act="hfill"><i data-ico="hfill"></i><span>Espace extensible<small>Pousse la suite à droite</small></span></button>
           </div>
         </div>
         <div class="dropdown">
-          <button data-act="list-menu" title="Listes et questions">≔</button>
+          <button data-act="list-menu" aria-haspopup="true" title="Listes et questions"><i data-ico="list"></i><i class="chev" data-ico="chev"></i></button>
           <div class="menu mini-menu" id="listMenu">
-            <button data-list="bullet">–  Liste à puces</button>
-            <button data-list="number">1.  Questions numérotées</button>
-            <button data-list="alpha">a)  Questions a), b), c)</button>
-            <button data-list="roman">i)  Questions i), ii), iii)</button>
+            <button data-list="bullet"><i class="mi-tx">–</i><span>Liste à puces</span></button>
+            <button data-list="number"><i class="mi-tx">1.</i><span>Questions numérotées</span></button>
+            <button data-list="alpha"><i class="mi-tx">a)</i><span>Questions a), b), c)</span></button>
+            <button data-list="roman"><i class="mi-tx">i)</i><span>Questions i), ii), iii)</span></button>
           </div>
         </div>
       </div>
       <div class="tb-group g-ins g-edit">
-        <button data-act="imath" data-lv="4" class="accent" title="Formule dans le texte (Ctrl+M ou tapez $)"><i class="serif">∑</i><span>Formule</span></button>
-        <button data-act="ins-equation" data-lv="4" title="Équation centrée numérotée (Ctrl+Maj+M)"><i class="serif">(1)</i><span>Équation</span></button>
-        <button data-act="xref" data-lv="1" title="Référence à une section, équation, figure…"><i>🔗</i><span>Référence</span></button>
-        <button data-act="cite" data-lv="1" title="Citer une source"><i>❝</i><span>Citation</span></button>
-        <button data-act="footnote" data-lv="1" title="Note de bas de page"><i class="serif">¹</i><span>Note</span></button>
-        <button data-act="symbols" data-lv="1" title="Chercher un symbole : maths, physique, chimie… (touche Tab)"><i class="serif">Ω</i><span>Symboles</span></button>
+        <button data-act="imath" data-lv="5" class="accent" title="Formule dans le texte (Ctrl+M ou tapez $)"><i class="serif">∑</i><span>Formule</span></button>
+        <button data-act="ins-equation" data-lv="4" title="Équation centrée numérotée (Ctrl+Maj+M)"><i class="serif eqn">(1)</i><span>Équation</span></button>
+        <button data-act="xref" data-lv="2" title="Référence à une section, équation, figure…"><i data-ico="bookmark"></i><span>Référence</span></button>
+        <button data-act="cite" data-lv="2" title="Citer une source"><i data-ico="quote"></i><span>Citation</span></button>
+        <button data-act="footnote" data-lv="2" title="Note de bas de page"><i class="serif fnote">a<sup>1</sup></i><span>Note</span></button>
+        <button data-act="symbols" data-lv="2" title="Chercher un symbole : maths, physique, chimie… (touche Tab)"><i class="serif up">Ω</i><span>Symboles</span></button>
       </div>
       <div class="tb-spacer"></div>
       <div class="tb-group g-corr" id="corrGrp" hidden>
         <div class="dropdown">
-          <button data-act="corr-menu" data-lv="3" id="btnCorr" title="Corrigé du sujet"><i>✓</i><span>Corrigé ▾</span></button>
+          <button data-act="corr-menu" data-lv="4" id="btnCorr" aria-haspopup="true" title="Corrigé du sujet"><i data-ico="check"></i><span>Corrigé</span><i class="chev" data-ico="chev"></i></button>
           <div class="menu" id="corrMenu">
-            <button data-act="corr-open">Ouvrir le corrigé du sujet</button>
-            <button data-act="corr-back">Revenir à l'énoncé</button>
-            <button data-act="corr-both">Énoncé + corrigé dans un seul document</button>
+            <button data-act="corr-open"><i data-ico="check"></i><span>Ouvrir le corrigé du sujet</span></button>
+            <button data-act="corr-back"><i data-ico="undo"></i><span>Revenir à l'énoncé</span></button>
+            <button data-act="corr-both"><i data-ico="compare"></i><span>Énoncé + corrigé<small>Dans un seul document</small></span></button>
           </div>
         </div>
       </div>
       <div class="tb-group g-out">
-        <button data-act="settings" data-lv="3" title="Mise en page, titre, police, marges…"><i>⚙</i><span>Document</span></button>
-        <button data-act="preview" data-lv="3" class="toggle" id="btnPreview" title="Voir les pages comme dans le PDF final"><i>👁</i><span>Aperçu</span></button>
-        <button data-act="pdf" data-lv="7" class="primary" title="Exporter en PDF (Ctrl+P)"><i>⤓</i><span>PDF</span></button>
+        <button data-act="settings" data-lv="5" title="Mise en page, titre, police, marges…"><i data-ico="page"></i><span>Document</span></button>
+        <button data-act="preview" data-lv="3" class="toggle" id="btnPreview" title="Voir les pages comme dans le PDF final"><i data-ico="eye"></i><span>Aperçu</span></button>
         <div class="dropdown">
-          <button data-act="latex-menu" data-lv="5" title="Exporter en LaTeX"><i class="serif">T<sub>E</sub>X</i><span>LaTeX ▾</span></button>
+          <button data-act="latex-menu" aria-haspopup="true" title="LaTeX : exporter, importer, vérifier le document"><b class="tex-logo" aria-label="LaTeX">L<sup>A</sup>T<sub>E</sub>X</b><i class="chev" data-ico="chev"></i></button>
           <div class="menu" id="latexMenu">
-            <button data-act="tex">Télécharger le fichier .tex</button>
-            <button data-act="zip">Télécharger le projet complet (.zip, avec images)</button>
-            <button data-act="viewtex">Voir le code LaTeX généré</button>
-            <button data-act="importtex">Importer du code LaTeX (texte + formules)…</button>
-            <button data-act="importpdf">Importer un PDF et le convertir…</button>
-            <button data-act="reagencer">Réagencer le PDF importé (comparer page à page)…</button>
-            <button data-act="overleaf">Ouvrir dans Overleaf…</button>
+            <div class="menu-cap">Exporter</div>
+            <button data-act="tex"><i data-ico="file"></i><span>Fichier .tex<small>Le code LaTeX du document</small></span></button>
+            <button data-act="zip"><i data-ico="archive"></i><span>Projet complet .zip<small>Le code et les images</small></span></button>
+            <button data-act="viewtex"><i data-ico="code"></i><span>Voir le code LaTeX</span></button>
+            <button data-act="overleaf"><i data-ico="external"></i><span>Ouvrir dans Overleaf…</span></button>
+            <div class="menu-cap">Importer</div>
+            <button data-act="importtex"><i data-ico="import"></i><span>Du code LaTeX…<small>Texte et formules</small></span></button>
+            <button data-act="importpdf"><i data-ico="pdfin"></i><span>Un PDF à convertir…</span></button>
+            <button data-act="reagencer"><i data-ico="compare"></i><span>Réagencer le PDF importé…<small>Comparer page à page</small></span></button>
             <hr>
-            <button data-act="check">Vérifier le document (références, formules…)</button>
+            <button data-act="check"><i data-ico="shield"></i><span>Vérifier le document<small>Références, formules…</small></span></button>
           </div>
         </div>
-        <button data-act="modules" title="Modules complémentaires : ajoutez des fonctions à l'application (exécution de code Python…)"><i>🧩</i></button>
-        <button data-act="help" title="Aide et raccourcis"><i>?</i></button>
+        <button data-act="pdf" data-lv="8" class="primary" title="Exporter en PDF (Ctrl+P)"><i data-ico="download"></i><span>PDF</span></button>
       </div>
       <div class="tb-group g-live">
         <div class="dropdown">
-          <button data-act="share-menu" data-lv="5" title="Partager : modifier ensemble en direct, ou envoyer une copie par lien"><i>🔗</i><span>Partager ▾</span></button>
+          <button data-act="share-menu" data-lv="5" aria-haspopup="true" title="Partager : modifier ensemble en direct, ou envoyer une copie par lien"><i data-ico="share"></i><span>Partager</span><i class="chev" data-ico="chev"></i></button>
           <div class="menu" id="shareMenu">
-            <button data-act="collab">⚡ Modifier ensemble, en direct…</button>
-            <button data-act="drive">☁ Mes fichiers (dont les fichiers partagés)…</button>
+            <button data-act="collab"><i data-ico="bolt"></i><span>Modifier ensemble, en direct…<small>Inviter des personnes par e-mail</small></span></button>
+            <button data-act="share"><i data-ico="link"></i><span>Envoyer une copie par lien…<small>Chacun modifie sa propre copie</small></span></button>
             <hr>
-            <button data-act="share">🔗 Envoyer une copie par lien…</button>
-            <button data-act="openshare">Ouvrir un lien de partage reçu…</button>
+            <button data-act="openshare"><i data-ico="import"></i><span>Ouvrir un lien reçu…</span></button>
+            <button data-act="drive"><i data-ico="cloud"></i><span>Mes fichiers…<small>Dont les fichiers partagés</small></span></button>
           </div>
         </div>
-        <button data-act="collab" data-lv="5" class="live-btn" title="Modifier ensemble, en direct : inviter des personnes par e-mail"><i>⚡</i><span>Live</span></button>
+        <button data-act="collab" data-lv="4" class="live-btn" title="Modifier ensemble, en direct : inviter des personnes par e-mail"><i data-ico="bolt"></i><span>Live</span></button>
+        <button data-act="modules" title="Modules complémentaires : ajoutez des fonctions à l'application (exécution de code Python…)"><i data-ico="puzzle"></i></button>
+        <button data-act="help" title="Aide et raccourcis"><i data-ico="help"></i></button>
         <div class="dropdown">
-          <button data-act="account-menu" data-lv="6" id="accountBtn" class="account-btn" title="Se connecter ou créer un compte"><i>👤</i><span>Se connecter</span></button>
+          <button data-act="account-menu" data-lv="6" id="accountBtn" class="account-btn" aria-haspopup="true" title="Se connecter ou créer un compte"><i data-ico="user"></i><span>Se connecter</span></button>
           <div class="menu" id="accountMenu"></div>
         </div>
       </div>

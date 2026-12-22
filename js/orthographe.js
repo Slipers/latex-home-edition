@@ -360,7 +360,7 @@ L.Spell = (function () {
     if (!enabled() || !field.isConnected || personal(field)) { recs.delete(field); return; }
     const prev = recs.get(field);
     const m = model(field);
-    const rec = { field, text: m.text, map: m.map, ann: m.ann, errs: [] };
+    const rec = { field, text: m.text, map: m.map, ann: m.ann, errs: [], raw: field.textContent };
     recs.set(field, rec);
     let lt = grammarOn() && grammarField(field) ? ltErrors(rec) : [];
     if (lt === null) {
@@ -396,13 +396,20 @@ L.Spell = (function () {
     status();
   }
   /* Tout revérifier (après un nouveau rendu de la feuille) */
-  const refresh = L.debounce(() => {
+  // keep (nouveau rendu seulement) : les champs dont le texte n'a pas changé ne sont pas revérifiés
+  let full = false;
+  const refresh = keep => { if (keep !== true) full = true; refreshSoon(); };
+  const refreshSoon = L.debounce(() => {
+    const all = full; full = false;
     applyNative();
     if (!enabled() || !App.doc) { clearAll(); return; }
     Dict.start();
-    if (App.doc !== lastDoc) { lastDoc = App.doc; edited.clear(); }
-    recs.clear();
-    fieldsAll().forEach(f => check(f));
+    const newDoc = App.doc !== lastDoc;
+    if (newDoc) { lastDoc = App.doc; edited.clear(); }
+    if (all || newDoc) recs.clear();
+    const fields = fieldsAll(), here = new Set(fields);
+    for (const f of [...recs.keys()]) if (!here.has(f)) recs.delete(f);
+    fields.forEach(f => { const r = recs.get(f); if (!r || r.raw !== f.textContent) check(f); });
     paint();
     maybeAsk();
   }, 250);

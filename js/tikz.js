@@ -151,13 +151,17 @@
   // Découpe « a, b={c,d}, e » au niveau 0
   function splitTop(s, sep) {
     const out = [];
-    let d = 0, cur = '';
+    // Entre accolades, tout est protégé, crochets et parenthèses compris : un intervalle
+    // « {$]0,1[$} » ou une parenthèse seule n'y ferment rien
+    let d = 0, br = 0, cur = '';
     for (let i = 0; i < s.length; i++) {
       const c = s[i];
       if (c === '\\') { cur += c + (s[i + 1] || ''); i++; continue; }
-      if ('{[('.includes(c)) d++;
-      else if ('}])'.includes(c)) d--;
-      if (c === sep && d === 0) { out.push(cur); cur = ''; } else cur += c;
+      if (c === '{') br++;
+      else if (c === '}') br = Math.max(0, br - 1);
+      else if (!br && (c === '[' || c === '(')) d++;
+      else if (!br && (c === ']' || c === ')')) d = Math.max(0, d - 1);
+      if (c === sep && d === 0 && br === 0) { out.push(cur); cur = ''; } else cur += c;
     }
     out.push(cur);
     return out.map(x => x.trim()).filter(x => x !== '');

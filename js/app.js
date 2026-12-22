@@ -499,32 +499,46 @@ window.addEventListener('DOMContentLoaded', () => {
     'unfold-left': b => { App.foldPanel('left', false); if (b && b.dataset.tab) App.showTab(b.dataset.tab); },
     'unfold-right': () => App.foldPanel('right', false),
   };
+  // Réglages des menus de la barre d'outils seulement : « data-size » est aussi la taille des
+  // icônes (masquer un panneau, vider la recherche… changeaient la taille du texte)
+  const MENU_SET = '.tb .menu [data-color], .tb .menu [data-size], .tb .menu [data-align], .tb .menu [data-list]';
   document.addEventListener('mousedown', e => {
     const b = e.target.closest('[data-act], [data-fmt]');
     if (b && (b.dataset.fmt || ['imath', 'xref', 'cite', 'footnote', 'symbols', 'color-menu', 'size-menu', 'align-menu', 'list-menu', 'hfill', 'rtag', 'fbox'].includes(b.dataset.act))) e.preventDefault();  // garde le curseur dans le texte
-    if (e.target.closest('[data-color], [data-size], [data-align], [data-list]')) e.preventDefault();
+    if (e.target.closest(MENU_SET)) e.preventDefault();
     if (!e.target.closest('.dropdown')) App.closeMenus();
   });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
+    if (b && performance.now() - swapAt < 350 && b.matches('.tb .dropdown > button')) return;   // menu déjà ouvert au survol
     if (b && acts[b.dataset.act]) {
       if (b.closest('.menu')) App.closeMenus();
       acts[b.dataset.act](b);
     }
-    const cc = e.target.closest('[data-color]');
-    if (cc) { App.closeMenus(); App.setColor(cc.dataset.color); }
-    const sz = e.target.closest('[data-size]');
-    if (sz) { App.closeMenus(); App.setSize(sz.dataset.size); }
-    const al = e.target.closest('[data-align]');
-    if (al) { App.closeMenus(); App.setAlign(al.dataset.align); }
-    const li = e.target.closest('[data-list]');
-    if (li) { App.closeMenus(); App.toList(li.dataset.list); }
+    const set = e.target.closest(MENU_SET);
+    if (set) {
+      const d = set.dataset;
+      App.closeMenus();
+      if (d.color !== undefined) App.setColor(d.color);
+      else if (d.size !== undefined) App.setSize(d.size);
+      else if (d.align !== undefined) App.setAlign(d.align);
+      else if (d.list !== undefined) App.toList(d.list);
+    }
     const f = e.target.closest('[data-fmt]');
     if (f) App.format(f.dataset.fmt);
     const z = e.target.closest('[data-zoom]');
     if (z) { App.zoom = Math.max(0.4, Math.min(2, App.zoom + (z.dataset.zoom === '+' ? 0.1 : -0.1))); App.applyZoom(); }
     const ez = e.target.closest('[data-ezoom]');
     if (ez) App.zoomStep(ez.dataset.ezoom === 'reset' ? 0 : ez.dataset.ezoom === '+' ? 1 : -1);
+  });
+
+  // Un menu ouvert : passer sur le bouton voisin ouvre le sien, sans recliquer
+  let swapAt = -1e9;
+  L.$('.tb').addEventListener('mouseover', e => {
+    const b = e.target.closest('.dropdown > button'), cur = L.$('.tb .menu.open');
+    if (!b || !cur || cur.parentElement === b.parentElement || !acts[b.dataset.act]) return;
+    swapAt = performance.now();
+    acts[b.dataset.act](b);
   });
 
   // Zoom de l'éditeur (hors aperçu) à la molette + Ctrl, comme dans un PDF.
@@ -539,8 +553,20 @@ window.addEventListener('DOMContentLoaded', () => {
   }, { passive: false });
 
   // Raccourcis globaux
+  // Accueil ou Marketplace affiché : le document est caché derrière, aucun raccourci ne doit
+  // le modifier (Suppr y effaçait un élément sans qu'on le voie)
+  const covered = () => (L.Home && L.Home.visible()) || (L.Market && L.Market.visible());
+  document.addEventListener('keydown', e => { App.menuKey(e); }, true);
   document.addEventListener('keydown', e => {
     const mod = e.ctrlKey || e.metaKey;
+    if (covered()) {
+      const k = e.key.toLowerCase();
+      if (!mod || !L.$('#modal').hidden) { if (mod && ['s', 'p', 'o'].includes(k)) e.preventDefault(); return; }
+      if (k === 'o') { e.preventDefault(); if (e.shiftKey) L.Drive.dialog(); else App.open(); }
+      else if (k === 'f') { const q = L.$$('#home input[type=search], #home input[type=text], #market input').find(x => x.offsetParent !== null); e.preventDefault(); if (q) { q.focus(); q.select(); } }
+      else if (['s', 'p', 'h'].includes(k)) e.preventDefault();
+      return;
+    }
     if (!mod) {
       if ((e.key === 'Delete' || e.key === 'Backspace') && App.sel && !App.sel.startsWith('__') && document.activeElement === document.body && L.$('#modal').hidden) {
         const f = L.find(App.doc, App.sel);
@@ -672,13 +698,13 @@ window.addEventListener('DOMContentLoaded', () => {
   if (window.lheDesktop) lheDesktop.pendingFile().then(f => {
     if (!f) return;
     if (f.error) return L.toast('Impossible d\'ouvrir ce fichier : ' + f.error, 'err');
-    L.$('#modal').hidden = true;
+    L.closeModal();
     App.openText(f.text, f.name, null, f.path);
   });
   // Application lancée par un clic sur un lien de partage
   if (window.lheDesktop && lheDesktop.pendingLink) lheDesktop.pendingLink().then(url => {
     if (!url) return;
-    L.$('#modal').hidden = true;
+    L.closeModal();
     App.openAnyLink(url);
   });
   // Lien ouvert depuis la page web d'un lien de partage (…/?s=<id>) ou d'une invitation
@@ -688,7 +714,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (sid || did) {
     history.replaceState(null, '', location.pathname);
     Promise.resolve(App.cloudReady).then(() => {
-      L.$('#modal').hidden = true;
+      L.closeModal();
       App.openAnyLink(sid ? 'lhe://s/' + sid : 'lhe://d/' + did);
     });
   }

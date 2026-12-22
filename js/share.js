@@ -194,8 +194,7 @@
     return 'le ' + fmtDate(t);
   };
   const copy = async (text, msg) => {
-    try { await navigator.clipboard.writeText(text); L.toast(msg); }
-    catch (e) { L.toast('Copie impossible : sélectionnez le texte et faites Ctrl+C.', 'err'); }
+    await L.copyText(text, msg);
   };
   const docTitle = doc => L.plain(doc.meta.title) || 'Sans titre';
   const APP_URL = 'https://github.com/Slipers/latex-home-edition/releases/latest';

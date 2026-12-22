@@ -88,7 +88,9 @@ L.rich = function (ctx, tag, cls, html, b, f, ph) {
   return L.hydrate(el, ctx);
 };
 
-L.renderDoc = function (doc, mode) {
+/* Début du rendu : la feuille (titre, sommaire) et le contexte ; les blocs restent à ajouter
+   dans l'ordre (d'une traite dans renderDoc, par petites tranches pendant l'écriture) */
+L.renderStart = function (doc, mode) {
   const info = L.computeNumbers(doc);
   const ctx = { doc, mode, nums: info.nums, toc: info.toc, bib: info.bib, lang: doc.meta.lang || 'fr', fn: 0, meta: doc.meta };
   const last = doc.blocks[doc.blocks.length - 1];
@@ -97,8 +99,11 @@ L.renderDoc = function (doc, mode) {
   const t = L.renderTitle(ctx);
   if (t) flow.appendChild(t);
   if (doc.meta.toc) flow.appendChild(L.renderToc(ctx));
-  doc.blocks.forEach(b => flow.appendChild(L.renderBlock(b, ctx)));
-  flow._ctx = ctx;
+  return { flow, ctx, blocks: doc.blocks.slice() };
+};
+L.renderDoc = function (doc, mode) {
+  const { flow, ctx, blocks } = L.renderStart(doc, mode);
+  blocks.forEach(b => flow.appendChild(L.renderBlock(b, ctx)));
   return flow;
 };
 

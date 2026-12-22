@@ -223,7 +223,7 @@
     if (!s) return;
     const corr = m.sujetMode === 'corrige';
     const btn = L.$('#btnCorr span', grp);
-    if (btn) btn.textContent = corr ? 'Sujet ▾' : 'Corrigé ▾';
+    if (btn) btn.textContent = corr ? 'Sujet' : 'Corrigé';
     L.$$('#corrMenu button').forEach(b => {
       const a = b.dataset.act;
       b.classList.toggle('on', (a === 'corr-open' && corr) || (a === 'corr-back' && !corr)

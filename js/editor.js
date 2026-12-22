@@ -130,11 +130,46 @@ Object.assign(App, {
   commitSoon: L.debounce(() => App.commit(), 450),
   restore(s) {
     const o = JSON.parse(s);
-    Object.assign(this.doc, { meta: o.meta, blocks: o.blocks, bib: o.bib });
+    // Blocs inchangés : les mêmes objets sont gardés, leur affichage aussi (voir patchFlow)
+    const cur = new Map(this.doc.blocks.map(b => [b.id, b]));
+    const blocks = o.blocks.map(b => { const c = cur.get(b.id); return c && JSON.stringify(c) === JSON.stringify(b) ? c : b; });
+    const before = this.fieldTexts();
+    Object.assign(this.doc, { meta: o.meta, blocks, bib: o.bib });
     if (this.sel && !L.find(this.doc, this.sel)) this.sel = null;
     this.render();
+    this.caretToChange(before);
     this.setDirty(true);
     this.autosave();
+  },
+  /* Annuler / rétablir : le curseur va là où le texte vient de changer (il disparaissait,
+     il fallait recliquer dans la feuille avant de continuer à écrire) */
+  fieldTexts() {
+    const ae = document.activeElement;
+    if (!L.Collab || !L.Collab.textOf || (ae && ae !== document.body && !L.$('#paper').contains(ae))) return null;
+    return new Map(this.allFields().map(f => [f.dataset.b + '|' + f.dataset.f, L.Collab.textOf(f)]));
+  },
+  caretToChange(before) {
+    if (!before || L.$('#paper').offsetParent === null) return;
+    const now = this.allFields(), key = f => f.dataset.b + '|' + f.dataset.f;
+    const put = (f, off) => {
+      f.focus({ preventScroll: true });
+      try { const r = L.Collab.rangeAt(f, off), s = window.getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) { /* position disparue */ }
+      this.ensureCaretVisible();
+    };
+    const f = now.find(x => before.get(key(x)) !== L.Collab.textOf(x));
+    if (f) {
+      const t = L.Collab.textOf(f), o = before.get(key(f)) || '', n = Math.min(t.length, o.length);
+      let p = 0, q = 0;
+      while (p < n && t[p] === o[p]) p++;
+      while (q < n - p && t[t.length - 1 - q] === o[o.length - 1 - q]) q++;
+      put(f, now.length < before.size ? p : t.length - q);       // paragraphes recollés : au point de coupure
+      return;
+    }
+    // Des champs ont seulement disparu : à la fin de celui qui les précédait
+    const left = new Map(now.map(x => [key(x), x]));
+    let prev = null;
+    for (const k of before.keys()) { if (!left.has(k)) break; prev = left.get(k); }
+    if (now.length < before.size && prev) put(prev, L.Collab.textOf(prev).length);
   },
   undo() {
     // Live Modification : on n'annule que ses propres modifications, pas celles des autres
@@ -193,8 +228,7 @@ Object.assign(App, {
     const paper = L.$('#paper');
     const anchor = this.captureAnchor();
     paper.className = 'paper ' + L.pageClasses(this.doc.meta);
-    const flow = L.renderDoc(this.doc, 'edit');
-    paper.replaceChildren(flow);
+    this.patchFlow(paper, L.renderDoc(this.doc, 'edit'));
     this.applyFits();
     if (this.sel) { const el = this.blockEl(this.sel); if (el) el.classList.add('sel'); else this.sel = null; }
     this.updateOutline();
@@ -209,7 +243,42 @@ Object.assign(App, {
     this.pagesSoon();
     if (L.Collab) L.Collab.afterRender();
     if (L.Comments) L.Comments.redraw();
-    if (L.Spell) L.Spell.refresh();
+    if (L.Spell) L.Spell.refresh(true);
+  },
+
+  /* Remplace seulement les blocs qui ont changé. Un bloc est gardé tel quel si ce qu'il affiche
+     est exactement ce que le nouveau rendu donne, et s'il vient des mêmes objets du document
+     (ses boutons agissent sur eux). Le reste de la feuille n'est ni recréé ni remis en page :
+     Entrée, une suppression ou un réglage restent immédiats dans un long document. */
+  patchFlow(paper, next) {
+    const flow = paper.querySelector(':scope > .flow');
+    const objs = b => { const o = []; L.walk([b], x => { o.push(x); }); return o; };
+    const own = new Map(this.doc.blocks.map(b => [b.id, b]));
+    Array.from(next.children).forEach(el => { const b = own.get(el.dataset.id); if (b) el._objs = objs(b); });
+    if (!flow) { paper.replaceChildren(next); return; }
+    // Comme si tout était recréé : plus rien n'a le curseur (il est replacé ensuite par focusAfter)
+    const ae = document.activeElement;
+    if (ae && flow.contains(ae)) ae.blur();
+    const s = window.getSelection();
+    if (s.rangeCount && flow.contains(s.anchorNode)) s.removeAllRanges();
+    L.$$('.blk.sel, .blk.msel', flow).forEach(x => x.classList.remove('sel', 'msel'));
+    flow.querySelectorAll('.pg-sp').forEach(x => x.remove());
+    const old = new Map();
+    Array.from(flow.children).forEach(el => { if (el.dataset.id) old.set(el.dataset.id, el); });
+    const same = (a, b) => {
+      if (!a || !a._objs || !b._objs || a._objs.length !== b._objs.length || !a._objs.every((o, i) => o === b._objs[i])) return false;
+      return a.isEqualNode(b);
+    };
+    let at = flow.firstChild;
+    for (const el of Array.from(next.children)) {
+      const o = old.get(el.dataset.id), keep = same(o, el) ? o : el;
+      if (keep === at) { at = at.nextSibling; continue; }
+      flow.insertBefore(keep, at);
+      if (o && o !== keep) { if (o === at) at = at.nextSibling; o.remove(); }
+    }
+    while (at) { const n = at.nextSibling; at.remove(); at = n; }
+    // Les calques (curseurs des autres, passages commentés) sont redessinés par leurs modules
+    Array.from(paper.children).forEach(x => { if (x !== flow) x.remove(); });
   },
 
   /* ================= Pas de défilement parasite =================
@@ -303,7 +372,8 @@ Object.assign(App, {
   },
 
   /* ================= Changements de page visibles pendant l'écriture ================= */
-  pagesSoon: L.debounce(() => {
+  pagesSoon() { this._pageRev = (this._pageRev || 0) + 1; this._pagesLater(); },
+  _pagesLater: L.debounce(() => {
     // La repagination est le calcul le plus lourd de l'éditeur (elle rejoue
     // toute la mise en page) : on la laisse au navigateur pour un moment
     // creux plutôt que de la forcer pile à la fin de la frappe, pour ne pas
@@ -316,12 +386,19 @@ Object.assign(App, {
     this._paginating = true;
     try {
       const host = this._pageHost || (this._pageHost = document.body.appendChild(L.h('div', { class: 'measure-host', 'aria-hidden': 'true' })));
-      await L.paginate(this.doc, host);
+      // Par tranches de quelques millisecondes : la frappe et le défilement passent toujours
+      // d'abord. Le document change en cours de route : ce calcul ne sert plus à rien, on
+      // l'abandonne (pagesSoon en a déjà programmé un autre).
+      const rev = this._pageRev, doc = this.doc;
+      const opts = { slice: document.hidden ? 0 : 7, cancel: () => rev !== this._pageRev || doc !== this.doc };
+      const n = await L.paginate(doc, host, opts);
       host.innerHTML = '';
-      this.pageInfo = L.lastPagination;
-      this.applyFits();
-      this.fillTocPages();
-      this.drawPageMarks();
+      if (n) {
+        this.pageInfo = opts.info;
+        this.applyFits();
+        this.fillTocPages();
+        this.drawPageMarks();
+      }
     } catch (e) { console.warn('Pagination', e); }
     this._paginating = false;
     if (this._paginateAgain) { this._paginateAgain = false; this.pagesSoon(); }
@@ -329,7 +406,42 @@ Object.assign(App, {
   /* Affiche le document en feuilles A4 séparées (comme Word) : des espaces invisibles sont
      insérés aux endroits exacts où la mise en page du PDF change de page, et les feuilles
      (avec en-tête et pied de page) sont dessinées derrière le texte. */
-  drawPageMarks() { this.layoutSheets(); },
+  drawPageMarks() {
+    // Mêmes pages qu'au dernier dessin (le cas le plus courant quand on écrit) : rien à refaire
+    const sig = this.sheetSig();
+    if (this._drawn && this._drawn.sig === sig && this._drawn.flow === L.$('#paper > .flow') && this.alignSheets()) { this.updatePageIndicator(); return; }
+    this.layoutSheets();
+  },
+  /* Tout ce dont dépend le dessin des feuilles, en dehors du texte lui-même */
+  sheetSig() {
+    const i = this.pageInfo, m = this.doc.meta, root = document.documentElement;
+    return JSON.stringify([i && [i.breaks.map(b => [b.id, Math.round(b.offset), b.line, b.forced]), i.notes, i.fit, i.pageNums, i.total], m, this.editZoom || 1, root.dataset.theme, root.dataset.paper]);
+  },
+  /* Une ligne ajoutée ou retirée décale la suite : au lieu de tout redessiner, on ajuste la
+     hauteur de l'espace qui suit, et les pages suivantes ne bougent pas d'un pixel.
+     Renvoie false s'il faut redessiner les feuilles (du texte dépasse le bas d'une page). */
+  alignSheets() {
+    const paper = L.$('#paper'), flow = paper.querySelector(':scope > .flow');
+    if (!flow || !this.sheets || !this._pageH || !paper.offsetWidth) return true;
+    const z = this.editZoom || 1, cs = getComputedStyle(paper);
+    const mt = parseFloat(cs.paddingTop), mb = parseFloat(cs.paddingBottom), S = this.sheets;
+    const sps = paper.querySelectorAll('.pg-sp, .pg-float');
+    if (sps.length !== S.length - 1) return false;
+    const pt = paper.getBoundingClientRect().top;
+    for (let i = 0; i < sps.length; i++) {
+      const top = (sps[i].getBoundingClientRect().top - pt) / z;
+      // Bas du texte qui précède (sans la marge sous le dernier bloc, qui a le droit de dépasser :
+      // la compter faisait redessiner toutes les feuilles à chaque lettre tapée)
+      const pv = sps[i].classList.contains('pg-sp') && sps[i].previousElementSibling;
+      const low = pv ? (pv.getBoundingClientRect().bottom - pt) / z : top;
+      if (low > S[i].top + this._pageH - mb + 2) return false;
+      if (sps[i].dataset.code) continue;                     // (hauteur liée au cadre du code)
+      const h = parseFloat(sps[i].style.height) || 0, want = Math.max(0, S[i + 1].top + mt - top);
+      if (Math.abs(want - h) > 0.5) sps[i].style.height = want + 'px';
+    }
+    const last = S[S.length - 1];
+    return (flow.getBoundingClientRect().bottom - pt) / z <= last.top + this._pageH - mb + 2;
+  },
   /* Numéros de page de la table des matières, comme dans le PDF (ils restaient vides dans
      l'éditeur : des pointillés qui ne menaient à rien) */
   fillTocPages() {
@@ -433,7 +545,7 @@ Object.assign(App, {
       const { head, pb, bb, pt, bt, pl, pr, cb, ct } = frameOf(pre);
       // La suite commence sous le haut du cadre (marge, bordure, retrait), comme dans le PDF
       const h = (parseFloat(sp.style.height) || 0) + head;
-      sp.style.height = h + 'px';
+      sp.style.height = h + 'px'; sp.dataset.code = '1';
       const a = Math.max(toBottom, pb + bb), b = Math.max(a + GAP, Math.min(h - pt - bt, h)), end = Math.max(h, b + bt);
       const grad = stops => 'linear-gradient(to bottom, ' + stops.map(([c, s, e]) => c + ' ' + s.toFixed(2) + 'px ' + e.toFixed(2) + 'px').join(', ') + ')';
       // Seuls les deux bords verticaux sont masqués (le numéro de page et l'en-tête, dessinés
@@ -604,6 +716,7 @@ Object.assign(App, {
       layer.appendChild(el);
     });
     this.sheets = sheets;
+    this._drawn = { sig: this.sheetSig(), flow };
     // Remet le point d'ancrage au même endroit de l'écran
     this.restoreView(anc);
     this.updatePageIndicator();
@@ -788,19 +901,10 @@ Object.assign(App, {
     }
     return pos;
   },
-  /* Vérification rapide après une frappe : du texte dépasse-t-il le bas d'une page ?
-     (alors on recoupe les pages tout de suite, sans attendre la mise en page complète) */
-  pagesStale() {
-    const paper = L.$('#paper'), flow = paper.querySelector(':scope > .flow');
-    if (!flow || !this.sheets || !this._pageH || !L.$('#previewWrap').hidden) return false;
-    const z = this.editZoom || 1, pt = paper.getBoundingClientRect().top;
-    const mb = parseFloat(getComputedStyle(paper).paddingBottom);
-    const sps = paper.querySelectorAll('.pg-sp, .pg-float');
-    for (let i = 0; i < sps.length && i < this.sheets.length; i++) {
-      if ((sps[i].getBoundingClientRect().top - pt) / z > this.sheets[i].top + this._pageH - mb + 2) return true;
-    }
-    const last = this.sheets[this.sheets.length - 1];
-    return (flow.getBoundingClientRect().bottom - pt) / z > last.top + this._pageH - mb + 2;
+  // (une fois par image affichée, pas à chaque mouvement du curseur)
+  pageIndicatorSoon() {
+    if (this._piT) return;
+    this._piT = requestAnimationFrame(() => { this._piT = 0; this.updatePageIndicator(); });
   },
   updatePageIndicator() {
     const pill = L.$('#pageIndicator');
@@ -902,6 +1006,37 @@ Object.assign(App, {
     const txt = frag.textContent.replace(/[\u200b\n]/g, '');
     return !txt.length && !frag.querySelector('.imath, .xref, .cite, .fn, br');
   },
+  /* Curseur sur la dernière ligne du champ (ou la première) ? Renvoie son abscisse, sinon null */
+  edgeLine(field, down) {
+    const s = window.getSelection();
+    if (!s.rangeCount) return null;
+    const fr = field.getBoundingClientRect(), cs = getComputedStyle(field), z = this.editZoom || 1;
+    const r = s.getRangeAt(0).getClientRects()[0];
+    if (!r || !r.height) return this.caretAt(field, down ? 'end' : 'start') ? fr.left : null;
+    const lh = (parseFloat(cs.lineHeight) || 18) * z;
+    const edge = down ? fr.bottom - parseFloat(cs.paddingBottom) * z - r.bottom : r.top - fr.top - parseFloat(cs.paddingTop) * z;
+    return edge < lh * 0.6 ? r.left : null;
+  },
+  fieldBeside(field, down) {
+    const all = this.allFields(), i = all.indexOf(field);
+    if (field.tagName !== 'TD') return all[i + (down ? 1 : -1)] || null;
+    const t = field.closest('table'), r = +field.dataset.r + (down ? 1 : -1), c = +field.dataset.c;
+    const row = L.$$('td[data-r="' + r + '"][data-f]', t).filter(d => +d.dataset.c <= c);
+    if (row.length) return row[row.length - 1];
+    for (let j = i; all[j]; j += down ? 1 : -1) if (!t.contains(all[j])) return all[j];
+    return null;
+  },
+  /* Place le curseur sur la première (ou dernière) ligne du champ, à l'abscisse demandée */
+  caretAtX(field, x, first) {
+    if (!document.caretRangeFromPoint) return;
+    const fr = field.getBoundingClientRect(), cs = getComputedStyle(field), z = this.editZoom || 1;
+    const lh = (parseFloat(cs.lineHeight) || 18) * z;
+    const y = first ? fr.top + parseFloat(cs.paddingTop) * z + lh / 2 : fr.bottom - parseFloat(cs.paddingBottom) * z - lh / 2;
+    const r = document.caretRangeFromPoint(Math.max(fr.left + 1, Math.min(fr.right - 1, x)), y);
+    const n = r && r.startContainer, el = n && (n.nodeType === 1 ? n : n.parentElement);
+    if (!el || !field.contains(el) || el.closest('.imath, .xref, .cite, .fn, .timg, .rtag, .pg-float, [contenteditable="false"]')) return;
+    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  },
   splitAtCaret(field) {
     const s = window.getSelection();
     const r = s.getRangeAt(0);
@@ -946,7 +1081,7 @@ Object.assign(App, {
     this.sel = id;
     if (id) { const el = this.blockEl(id); if (el) el.classList.add('sel'); }
     this.updateProps();
-    this.updatePageIndicator();
+    this.pageIndicatorSoon();
   },
 
   /* ================= Opérations sur les blocs ================= */
@@ -964,7 +1099,8 @@ Object.assign(App, {
       const nested = c && (block.type === 'cols' ? true : c.block.type === 'box');
       if (nested) { while (c && c.parent) c = L.find(doc, c.parent.id); if (c) { opts = Object.assign({}, opts, { into: null }); ref = c; } }
     }
-    if (opts.into) { const bx = L.find(doc, opts.into); list = bx.block.children; index = list.length; }
+    const into = opts.into && L.find(doc, opts.into);          // (null : supprimé entre-temps)
+    if (into && into.block.children) { list = into.block.children; index = list.length; }
     else if (ref) {
       list = ref.list; index = ref.index + 1;
       const rb = ref.block;
@@ -1420,7 +1556,7 @@ Object.assign(App, {
       const title = L.plain(m.title || '');
       P.append(
         head('▤', 'doc', 'Document', title ? '« ' + title + ' »' : 'Réglages de tout le document'),
-        sec(null, btn('⚙  Titre, police, marges…', () => L.dlgSettings(), 'primary wide')),
+        sec(null, btn('Titre, police, marges…', () => L.dlgSettings(), 'primary wide')),
         sec('Options',
           chk('Table des matières', m.toc, v => upd(() => { m.toc = v; })),
           chk('Encadrer les théorèmes', m.boxedThm, v => upd(() => { m.boxedThm = v; })),
@@ -1722,12 +1858,19 @@ L.InsertMenu = (function () {
     });
     const act = b.querySelector('.act'); if (act) act.scrollIntoView({ block: 'nearest' });
   }
+  // Les flèches déplacent seulement la surbrillance : la liste n'est pas reconstruite
+  function move(i) {
+    idx = i;
+    const els = box().querySelectorAll('.pm-item');
+    els.forEach((el, k) => el.classList.toggle('act', k === i));
+    if (els[i]) els[i].scrollIntoView({ block: 'nearest' });
+  }
   function pick(i) { const it = items[i]; hide(); if (it && onPick) onPick(it); }
   function hide() { box().hidden = true; open = false; }
   function key(e) {
     if (!open) return false;
-    if (e.key === 'ArrowDown') { idx = (idx + 1) % Math.max(items.length, 1); draw(); }
-    else if (e.key === 'ArrowUp') { idx = (idx - 1 + items.length) % Math.max(items.length, 1); draw(); }
+    if (e.key === 'ArrowDown') move((idx + 1) % Math.max(items.length, 1));
+    else if (e.key === 'ArrowUp') move((idx - 1 + items.length) % Math.max(items.length, 1));
     else if (e.key === 'Enter' || e.key === 'Tab') { pick(idx); }
     else if (e.key === 'Escape') hide();
     else return false;
@@ -1749,7 +1892,7 @@ App.bindEditor = function () {
   const paper = L.$('#paper');
 
   document.addEventListener('selectionchange', () => {
-    this.updatePageIndicator();
+    this.pageIndicatorSoon();
     const s = window.getSelection();
     if (!s.rangeCount) return;
     const n = s.anchorNode;
@@ -1778,7 +1921,7 @@ App.bindEditor = function () {
     this.pagesSoon();
     if (App.updateWordCount) App.updateWordCount();
     // Le texte vient de déborder en bas d'une page : il passe tout de suite à la suivante
-    if (this.pagesStale()) this.layoutSheets();
+    if (!this.alignSheets()) this.layoutSheets();
     const blk = field.closest('.blk');
     const type = blk && blk.dataset.type;
     if (type === 'heading' || field.dataset.b === 'meta') this.refreshAux();
@@ -1831,8 +1974,15 @@ App.bindEditor = function () {
     if (fd === 'code') {
       if (b && b.type === 'code' && L.Modules && L.Modules.each('codeKey', e, b, field)) return;   // Ctrl+Entrée : exécuter (module)
       if (e.key === 'Tab') { e.preventDefault(); document.execCommand('insertText', false, '    '); }
+      // Flèches en haut ou en bas du code : on en sort
+      const out = !e.shiftKey && !mod && !e.altKey && (e.key === 'ArrowDown' && this.caretAt(field, 'end') ? 1 : e.key === 'ArrowUp' && this.caretAt(field, 'start') ? -1 : 0);
+      if (out) { const all = this.allFields(), nx = all[all.indexOf(field) + out]; if (nx) { e.preventDefault(); this.focusField(nx, out > 0 ? 'start' : 'end'); } }
       return;
     }
+
+    // Accent ou idéogramme en cours de composition : la touche valide la lettre, rien d'autre
+    if (e.isComposing || e.keyCode === 229) return;
+    if (!/^Arrow(Up|Down)$/.test(e.key)) this._goalX = null;
 
     if (e.key === 'Enter') {
       if (e.shiftKey && b && (b.type === 'paragraph' || b.type === 'list')) { e.preventDefault(); document.execCommand('insertLineBreak'); return; }
@@ -1908,6 +2058,27 @@ App.bindEditor = function () {
       }
       return;
     }
+    // Suppr à la fin d'un paragraphe ou d'un titre : rattache la suite (comme Retour arrière au début)
+    if (e.key === 'Delete' && !e.shiftKey && !mod && b && (b.type === 'paragraph' || b.type === 'heading') && this.caretAt(field, 'end')) {
+      const nx = f.list[f.index + 1];
+      if (!nx) return;
+      e.preventDefault();
+      this.syncField(field); this.commit();   // la frappe en cours : étape d'annulation à part
+      if (L.isEmptyHtml(b.html)) {
+        f.list.splice(f.index, 1);
+        this.sel = nx.id; this.focusAfter = { id: nx.id, where: 'start' };
+      } else if (nx.type === 'paragraph' || nx.type === 'heading') {
+        b.html = (b.html || '') + PUA + (nx.html || '');
+        f.list.splice(f.index + 1, 1);
+        this.focusAfter = { id: b.id, where: 'end' };
+      } else if (nx.type === 'list' && nx.items.length) {
+        b.html = (b.html || '') + PUA + (nx.items.shift().html || '');
+        if (!nx.items.length) f.list.splice(f.index + 1, 1);
+        this.focusAfter = { id: b.id, where: 'end' };
+      } else { this.select(nx.id); return; }
+      this.commit(); this.render();
+      return;
+    }
     if (e.key === 'Backspace' && b && this.caretAt(field, 'start')) {
       if (b.type === 'paragraph') {
         e.preventDefault();
@@ -1977,6 +2148,22 @@ App.bindEditor = function () {
       return;
     }
 
+    if (e.shiftKey || e.altKey) return;                          // (sélection au clavier : dans le champ)
+    // Haut / bas : ligne suivante, même au milieu de la ligne, en gardant la même colonne ;
+    // dans un tableau, la case du dessus ou du dessous
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !mod && window.getSelection().isCollapsed) {
+      const down = e.key === 'ArrowDown', x = this.edgeLine(field, down);
+      if (x !== null) {
+        const nx = this.fieldBeside(field, down);
+        if (nx) {
+          e.preventDefault();
+          if (this._goalX === null || this._goalX === undefined) this._goalX = x;
+          this.focusField(nx, down ? 'start' : 'end');
+          this.caretAtX(nx, this._goalX, down);
+        }
+        return;
+      }
+    }
     if ((e.key === 'ArrowDown' || e.key === 'ArrowRight') && this.caretAt(field, 'end') || (e.key === 'ArrowUp' || e.key === 'ArrowLeft') && this.caretAt(field, 'start')) {
       if (field.tagName === 'TD' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) return;
       const all = this.allFields();
@@ -2213,30 +2400,51 @@ Object.assign(App, {
     const was = m.classList.contains('open');
     this.closeMenus();
     if (was) return;
+    L.$$('.kb', m).forEach(x => x.classList.remove('kb'));
+    this.placeMenu(m, true);
     m.classList.add('open');
     this.placeMenu(m);
   },
   /* La barre d'outils défile horizontalement quand la fenêtre est étroite :
      les menus sont donc positionnés par rapport à l'écran, et ramenés dans la
      fenêtre s'ils débordent — sinon il faudrait faire défiler la barre. */
-  placeMenu(m) {
+  placeMenu(m, before) {
     const btn = m.parentElement && m.parentElement.querySelector('button');
     if (!btn) return;
+    btn.classList.add('on-menu'); btn.setAttribute('aria-expanded', 'true');
     const r = btn.getBoundingClientRect();
     m.style.position = 'fixed';
     m.style.top = Math.round(r.bottom + 4) + 'px';
     m.style.right = 'auto';
     m.style.maxHeight = Math.max(160, Math.round(window.innerHeight - r.bottom - 16)) + 'px';
     m.style.overflowY = 'auto';
+    if (before) return;                                        // (largeur connue une fois ouvert)
     const w = m.offsetWidth;
-    const left = Math.max(8, Math.min(Math.round(r.right - w), window.innerWidth - w - 8));
-    m.style.left = left + 'px';
+    // Sous son bouton, aligné à gauche ; s'il déborde de la fenêtre, aligné à droite
+    const left = r.left + w <= window.innerWidth - 8 ? r.left : r.right - w;
+    m.style.left = Math.max(8, Math.min(Math.round(left), window.innerWidth - w - 8)) + 'px';
   },
   closeMenus() {
     L.$$('.tb .menu.open').forEach(m => {
       m.classList.remove('open');
-      m.style.position = m.style.top = m.style.left = m.style.right = m.style.maxHeight = m.style.overflowY = '';
+      const b = m.parentElement.querySelector('button'); if (b) { b.classList.remove('on-menu'); b.setAttribute('aria-expanded', 'false'); }
     });
+  },
+  /* Clavier dans un menu ouvert : flèches, Entrée, Échap (le curseur reste dans le texte) */
+  menuKey(e) {
+    const m = L.$('.tb .menu.open');
+    if (!m || !['Escape', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'].includes(e.key) || e.ctrlKey || e.metaKey) return false;
+    const its = L.$$('button', m).filter(b => b.offsetParent !== null && !b.disabled);
+    let i = its.findIndex(b => b.classList.contains('kb'));
+    if (e.key === 'Enter' && i < 0) { this.closeMenus(); return false; }   // rien de choisi : Entrée va au texte
+    e.preventDefault(); e.stopPropagation();
+    if (e.key === 'Escape') { this.closeMenus(); return true; }
+    if (e.key === 'Enter') { its[i].click(); return true; }
+    const back = e.key === 'ArrowUp' || e.key === 'ArrowLeft';
+    i = e.key === 'Home' ? 0 : e.key === 'End' ? its.length - 1 : i < 0 ? (back ? its.length - 1 : 0) : (i + (back ? -1 : 1) + its.length) % its.length;
+    its.forEach((b, k) => b.classList.toggle('kb', k === i));
+    if (its[i]) its[i].scrollIntoView({ block: 'nearest' });
+    return true;
   },
   /* Bloc(s) où se trouve le curseur */
   caretBlock() {
