@@ -307,6 +307,9 @@
       if (!r || r.error) throw (r && r.error) || 'Renommage impossible.';
       App.filePath = r.path; App.fileName = r.name;
       L.toast('Fichier renommé : « ' + r.name + ' »');
+    } else if (L.CPGE && L.CPGE.linked()) {
+      App.fileName = await L.CPGE.rename(name);
+      L.toast('Fichier renommé dans CPGefiles : « ' + App.fileName + ' »');
     } else {
       // Pas encore de fichier : ce nom sera proposé au premier enregistrement
       if (App.fileHandle) App.fileHandle = null;   // (version web : le fichier d'origine n'est pas touché)

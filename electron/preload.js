@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('lheDesktop', {
   setPrefs: patch => ipcRenderer.invoke('lhe:prefs-set', patch),
   newWindow: () => ipcRenderer.invoke('lhe:new-window'),
   exportPdf: name => ipcRenderer.invoke('lhe:pdf', { name }),
+  pdfBytes: () => ipcRenderer.invoke('lhe:pdf-bytes'),
   exportFile: (name, bytes) => ipcRenderer.invoke('lhe:export', { name, bytes }),
   version: () => ipcRenderer.invoke('lhe:version'),
   checkUpdates: () => ipcRenderer.invoke('lhe:check-updates'),

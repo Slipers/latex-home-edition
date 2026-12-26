@@ -321,15 +321,21 @@ ipcMain.handle('lhe:prefs-set', (e, patch) => {
 ipcMain.handle('lhe:new-window', () => { if (prefs.multiInstance) newWindow(); return prefs.multiInstance; });
 
 /* ---------- Export PDF natif (sans fenêtre d'impression) ---------- */
+const PDF_OPTS = { printBackground: true, preferCSSPageSize: true, margins: { marginType: 'none' } };
 ipcMain.handle('lhe:pdf', async (e, { name }) => {
   const r = await dialog.showSaveDialog(winOf(e), { title: 'Exporter en PDF', defaultPath: (name || 'document') + '.pdf', filters: [{ name: 'PDF', extensions: ['pdf'] }] });
   if (r.canceled || !r.filePath) return null;
   try {
-    const pdf = await e.sender.printToPDF({ printBackground: true, preferCSSPageSize: true, margins: { marginType: 'none' } });
+    const pdf = await e.sender.printToPDF(PDF_OPTS);
     fs.writeFileSync(r.filePath, pdf);
   } catch (err) { return { error: fileErr(err) }; }
   shell.openPath(r.filePath);
   return r.filePath;
+});
+
+// Le même PDF, rendu à la page sans l'écrire sur le disque (envoi dans CPGefiles)
+ipcMain.handle('lhe:pdf-bytes', async e => {
+  try { return { data: await e.sender.printToPDF(PDF_OPTS) }; } catch (err) { return { error: fileErr(err) }; }
 });
 
 /* ---------- Fichiers exportés (.tex, .zip) ---------- */

@@ -110,6 +110,7 @@ Object.assign(App, {
     this.render();
     this.updateName();
     L.$('#desk').scrollTop = 0;
+    if (L.CPGE) L.CPGE.docLoaded();
     if (L.Drive) L.Drive.docLoaded();   // fichier en ligne : lié seulement s'il vient de « Mes fichiers »
     if (L.Home && !this._keepHome) L.Home.hide();   // un document s'ouvre : on quitte l'écran d'accueil
     this.autosave();

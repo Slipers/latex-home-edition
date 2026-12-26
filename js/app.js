@@ -2,17 +2,19 @@
 
 Object.assign(App, {
   /* ---------- Fichiers ---------- */
-  serialize() {
+  serialize(doc = this.doc) {
     // Ne garde que les images réellement utilisées
     const used = {};
-    const json = JSON.stringify(this.doc.blocks);
-    Object.keys(this.doc.assets || {}).forEach(k => { if (json.includes(k)) used[k] = this.doc.assets[k]; });
-    return JSON.stringify({ app: 'LaTeX Home Edition', version: 1, meta: this.doc.meta, blocks: this.doc.blocks, bib: this.doc.bib, assets: used });
+    const json = JSON.stringify(doc.blocks);
+    Object.keys(doc.assets || {}).forEach(k => { if (json.includes(k)) used[k] = doc.assets[k]; });
+    return JSON.stringify({ app: 'LaTeX Home Edition', version: 1, meta: doc.meta, blocks: doc.blocks, bib: doc.bib, assets: used });
   },
   baseName() { return (this.fileName || L.slug(L.plain(this.doc.meta.title))).replace(/\.lhe$/i, ''); },
   async save(saveAs = false) {
     // Document venu de « Mes fichiers en ligne » : il s'enregistre en ligne (Ctrl+Maj+S : sur le PC)
     if (!saveAs && L.Drive && L.Drive.linked()) return L.Drive.saveNow(false);
+    // Document rangé seulement dans CPGefiles : il s'y réenregistre
+    if (!saveAs && L.CPGE && L.CPGE.linked()) return L.CPGE.saveNow();
     this.commit();
     const data = this.serialize();
     if (window.lheDesktop) {
@@ -203,14 +205,15 @@ Object.assign(App, {
     const z = this.zoomTarget;
     this.setEditZoom(dir === 0 ? 1 : dir > 0 ? Math.floor(z * 10 + 1e-6) / 10 + 0.1 : Math.ceil(z * 10 - 1e-6) / 10 - 0.1);
   },
-  async preparePrint() {
+  async preparePrint(doc = this.doc) {
     const root = L.$('#printRoot');
     root.style.display = 'block';
     root.style.position = 'absolute'; root.style.left = '-99999px'; root.style.top = '0';
-    await L.paginate(this.doc, root);
+    await L.paginate(doc, root);
     root.removeAttribute('style');
   },
   async print() {
+    if (this._pdfBusy) return L.toast('Un PDF est déjà en préparation : réessayez dans un instant.');
     this.commit();
     L.MathDock.cancel();
     L.toast('Préparation du PDF…');
@@ -482,6 +485,7 @@ window.addEventListener('DOMContentLoaded', () => {
     collab: () => L.dlgCollab(),
     clouddocs: () => { App.closeMenus(); L.Drive.dialog(); },
     drive: () => { App.closeMenus(); L.Drive.dialog(); },
+    cpge: () => L.CPGE.dialog(),
     'account-menu': () => L.CollabUI.accountMenu(),
     account: () => L.dlgAccount(),
     login: () => L.dlgAuth('login'),
@@ -680,6 +684,7 @@ window.addEventListener('DOMContentLoaded', () => {
         let info = null;
         try { info = JSON.parse(L.store.get('lhe-autosave-info') || 'null'); } catch (e) { info = null; }
         if (L.Drive) L.Drive.restoreLink();
+        if (L.CPGE) L.CPGE.restoreLink();
         App.load(d, null); restored = true;
         if (info && !(L.Drive && L.Drive.linked())) {
           if (info.fileName) App.fileName = info.fileName;

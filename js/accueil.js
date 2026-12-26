@@ -24,6 +24,7 @@
     laptop: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/>',
     pen: '<path d="M4 20h4L19 9a2.83 2.83 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',
     more: '<circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>',
+    cpge: '<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5Z"/><path d="M12 17v-5.5M9.6 13.6 12 11.2l2.4 2.4"/>',
     folder: '<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5Z"/>',
     link: '<path d="M10 14a4.5 4.5 0 0 0 6.4.4l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.5 1.5"/><path d="M14 10a4.5 4.5 0 0 0-6.4-.4l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5"/>',
     grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/>',
@@ -180,7 +181,7 @@
     const snap = snapDoc;
     const live = L.Collab && L.Collab.active() && L.Collab.session();
     return { kind: 'current', rev: snapRev, name: docLabel(), t: Date.now(), doc: () => snap,
-      where: live ? 'Partagé (Live)' : D() && D().linked() ? 'Mes fichiers en ligne' : App.filePath ? 'Sur ce PC' : 'Pas encore enregistré',
+      where: live ? 'Partagé (Live)' : D() && D().linked() ? 'Mes fichiers en ligne' : App.filePath ? 'Sur ce PC' : L.CPGE && L.CPGE.linked() ? 'CPGefiles · ' + L.CPGE.where() : 'Pas encore enregistré',
       shared: !!live };
   }
   async function collect() {
@@ -197,6 +198,7 @@
       jobs.push(C().myDocs().then(ds => ds.filter(d => !(curLive && curLive.id === d.id)).forEach(d => out.push({
         kind: 'live', id: d.id, name: d.title || 'Sans titre', t: Date.parse(d.updated_at), d, shared: true,
         where: 'Partagé (Live)', owner: d.is_owner ? 'Moi' : (d.owner_pseudo || '?'),
+        doc: cached('live:' + d.id + ':' + d.updated_at, () => L.Collab.peekDoc(d.id)),
       }))).catch(() => {}));
     }
     if (desktop()) {
@@ -287,6 +289,7 @@
     const A = [];
     const add = (icon, text, fn, cls, sub) => A.push({ icon, text, fn, cls, sub });
     add('open', it.kind === 'current' ? 'Reprendre' : 'Ouvrir', () => openItem(it));
+    if (L.CPGE) L.CPGE.items(it).forEach(a => add(a.icon, a.text, a.fn, null, a.sub));
     if (it.kind === 'current') add('pen', 'Renommer', () => { hide(); setTimeout(() => D().startRenameCurrent(), 60); });
     if (it.kind === 'file') {
       add('pen', 'Renommer', () => D().inlineEdit(nameEl, it.name, async n => { const r = await D().renameFile(it.id, n); if (r.name !== n) L.toast('Ce nom est déjà pris : renommé « ' + r.name + ' »'); docCache.clear(); refresh(); }));
